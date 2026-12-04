@@ -1,0 +1,28 @@
+{
+  "name": "celo-proofpay",
+  "version": "0.1.0",
+  "description": "Verify-then-pay escrow for AI agents on Celo: stablecoin payment released only on a verifier's signature, with ERC-8004 reputation written per paid task. SDK, MCP server and a handoff adapter.",
+  "type": "module",
+  "license": "MIT",
+  "main": "src/index.js",
+  "bin": {
+    "proofpay-mcp": "src/mcp.js",
+    "proofpay-handoff": "src/handoff-adapter.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./abi": "./src/abi.js"
+  },
+  "files": ["src", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "abi": "node scripts/gen-abi.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "keywords": ["celo", "erc-8004", "x402", "eip-3009", "escrow", "ai-agents", "mcp", "reputation", "usdc"],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "viem": "^2.56.0",
+    "zod": "^3.25.0"
+  }
+}
