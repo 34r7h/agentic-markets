@@ -14,9 +14,12 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { ProofPay, NETWORKS, taskIdFor, resultHashOf, proofPayAbi, proofPayBytecode, HandoffVerifier, handoffTaskRef, handoffResultHash } from '../src/index.js';
 
 const RUN = process.env.PROOFPAY_E2E === '1';
-const PORT = 8547;
-const RPC = `http://127.0.0.1:${PORT}`;
+const PORT = 20000 + Math.floor(Math.random() * 20000); // a fresh port per run: a previous run's anvil may still be exiting
+const EXTERNAL = process.env.PROOFPAY_E2E_RPC; // an anvil you started yourself (forked from Celo mainnet)
+const RPC = EXTERNAL || `http://127.0.0.1:${PORT}`;
 const FORK = process.env.CELO_RPC || 'https://forno.celo.org';
+// A pinned block lets anvil cache the forked state on disk, so reruns stop depending on the public RPC.
+const FORK_BLOCK = process.env.CELO_FORK_BLOCK || '84526336';
 // Fresh keys every run: anvil's well-known dev accounts carry EIP-7702 delegations on Celo mainnet, so a fork
 // sees them as contracts (the identity registry's safe mint then refuses them).
 const keys = [0, 1, 2, 3].map(() => generatePrivateKey());
@@ -38,7 +41,7 @@ const soon = () => BigInt(Math.floor(Date.now() / 1000) + 86400 * 3);
 
 before(async () => {
   if (!RUN) return;
-  anvil = spawn('anvil', ['--fork-url', FORK, '--port', String(PORT), '--block-base-fee-per-gas', '1', '--silent'], { stdio: 'ignore' });
+  if (!EXTERNAL) anvil = spawn('anvil', ['--fork-url', FORK, '--fork-block-number', FORK_BLOCK, '--retries', '10', '--fork-retry-backoff', '1000', '--port', String(PORT), '--block-base-fee-per-gas', '1', '--silent'], { stdio: 'ignore' });
   pub = createPublicClient({ chain: celo, transport });
   for (let i = 0; i < 100; i++) {
     try { await pub.getChainId(); break; } catch { await new Promise((r) => setTimeout(r, 200)); }
@@ -50,18 +53,18 @@ before(async () => {
   await testc.setBalance({ address: mm, value: 10n ** 20n });
   await testc.impersonateAccount({ address: mm });
   const mmw = createWalletClient({ chain: celo, transport, account: mm });
-  await pub.waitForTransactionReceipt({ hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'configureMinter', args: [mm, parseUnits('1000', 6)] }) });
-  await pub.waitForTransactionReceipt({ hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'mint', args: [requester.address, parseUnits('100', 6)] }) });
+  await pub.waitForTransactionReceipt({ timeout: 120_000, hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'configureMinter', args: [mm, parseUnits('1000', 6)] }) });
+  await pub.waitForTransactionReceipt({ timeout: 120_000, hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'mint', args: [requester.address, parseUnits('100', 6)] }) });
   await testc.stopImpersonatingAccount({ address: mm });
   // Deploy the escrow from the relayer account.
   const w = createWalletClient({ chain: celo, transport, account: relayer });
   const hash = await w.deployContract({ abi: proofPayAbi, bytecode: proofPayBytecode, args: [NETWORKS.celo.identity, NETWORKS.celo.reputation] });
-  escrow = (await pub.waitForTransactionReceipt({ hash })).contractAddress;
+  escrow = (await pub.waitForTransactionReceipt({ hash, timeout: 120_000 })).contractAddress;
   // The worker registers its ERC-8004 identity through the SDK.
   ({ agentId } = await client(worker).registerAgent('https://example.invalid/worker.json'));
 });
 
-after(() => anvil?.kill());
+after(() => anvil?.kill('SIGKILL'));
 
 test('register, fund, verifier-signed release pays the worker and writes reputation', { skip: !RUN }, async () => {
   assert.equal((await client(worker).payeeOf(agentId)).toLowerCase(), worker.address.toLowerCase());

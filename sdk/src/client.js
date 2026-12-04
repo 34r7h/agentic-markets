@@ -83,7 +83,7 @@ export function canonicalJson(v) {
  * @param {object} [o.chain]  override chain (e.g. a local anvil fork)
  */
 export class ProofPay {
-  constructor({ network = 'celo', escrow, rpcUrl, account, chain, publicClient, walletClient } = {}) {
+  constructor({ network = 'celo', escrow, rpcUrl, account, chain, publicClient, walletClient, receiptTimeoutMs = 120_000 } = {}) {
     const net = NETWORKS[network];
     if (!net) throw new Error(`unknown network ${network}`);
     if (!escrow) throw new Error('escrow address required');
@@ -92,6 +92,7 @@ export class ProofPay {
     this.chain = chain || net.chain;
     this.escrow = getAddress(escrow);
     this.account = account;
+    this.receiptTimeoutMs = receiptTimeoutMs;
     const transport = http(rpcUrl || this.chain.rpcUrls.default.http[0]);
     this.public = publicClient || createPublicClient({ chain: this.chain, transport });
     this.wallet = walletClient || (account ? createWalletClient({ chain: this.chain, transport, account }) : undefined);
@@ -114,7 +115,7 @@ export class ProofPay {
     const w = this._needWallet();
     const { request } = await this.public.simulateContract({ address, abi, functionName, args, account: this.account });
     const hash = await w.writeContract(request);
-    const receipt = await this.public.waitForTransactionReceipt({ hash });
+    const receipt = await this.public.waitForTransactionReceipt({ hash, timeout: this.receiptTimeoutMs });
     if (receipt.status !== 'success') throw new Error(`${functionName} reverted: ${hash}`);
     return receipt;
   }
