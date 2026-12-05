@@ -1,0 +1,13 @@
+{
+  "name": "leash-miniapp",
+  "private": true,
+  "type": "module",
+  "description": "LEASH owner miniapp: the fleet, pending requests with one-tap approve, activity; one inline script built by build.mjs",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "viem": "2.58.10"
+  }
+}

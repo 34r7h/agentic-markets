@@ -92,6 +92,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', process.env.LEASH_RELAY_ORIGIN || '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'content-type');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true'); // an https page calling the owner's localhost relay
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const route = routes[`${req.method} ${new URL(req.url, 'http://x').pathname}`];
   const reply = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body, toWire)); };
