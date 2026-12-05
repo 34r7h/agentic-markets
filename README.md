@@ -3,6 +3,10 @@
 **Agent money you can sleep through.** An AI agent pays other agents by ENS name, under a daily cap it cannot raise.
 Anything bigger waits for its owner's one tap.
 
+Live on Sepolia: the [owner console](https://34r7h.github.io/agentic-markets/) and the
+[fleet directory](https://34r7h.github.io/agentic-markets/directory/). Both read the chain in your browser; approving
+from the hosted console needs the owner relay running on the owner's machine.
+
 Today, giving an agent money means giving it a key. One prompt injection, one bad tool call or one lookalike payee can
 drain it, so owners either check every payment or give the agent nothing. It gets worse when agents hire agents,
 because the payer has no on-chain way to know that `scout.someone.eth` is really the agent it claims to be.
