@@ -4,10 +4,10 @@
 // and the broadcaster submits it from the agent's BasicAccount (the account's guard allows the agent nothing else).
 import fs from 'node:fs';
 import path from 'node:path';
-import { getAddress, keccak256, parseAbi, parseEventLogs, stringToHex, zeroAddress } from 'viem';
+import { getAddress, keccak256, parseAbi, parseEventLogs, parseUnits, stringToHex } from 'viem';
 import { BLOX_DIR, REPO, SEPOLIA, chain, keyAccount, publicClient as pub, readJson, DEPLOYMENTS } from './config.js';
-import { preferredToken, resolveAgentName } from './ens.js';
-import { deployments, fleetState, reputationOf } from './fleet.js';
+import { preferredToken } from './ens.js';
+import { deployments, fleetState, reputationOf, resolveAgent } from './fleet.js';
 
 const d = () => readJson(DEPLOYMENTS);
 const quoterAbi = parseAbi([
@@ -24,8 +24,8 @@ const erc20 = parseAbi(['function balanceOf(address) view returns (uint256)', 'f
 export const ESCROW_STATUS = ['None', 'Funded', 'Released', 'Refunded'];
 export const REQUEST_STATUS = ['NONE', 'PENDING', 'APPROVED', 'CANCELLED', 'EXPIRED'];
 
-/** The five payer checks for `name`, read from chain now. */
-export const resolveAgent = (name) => resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+/** The five payer checks for `name`, read from chain now and anchored to the fleet's parent and LeashPolicy. */
+export { resolveAgent };
 
 /** A fleet entry by name or label: the payer's account and the key file its agent signs with. */
 export function fleetAgent(nameOrLabel) {
@@ -51,14 +51,21 @@ export const taskIdOf = (text) => keccak256(stringToHex(text));
 /**
  * Everything a payment needs, with no key touched: the payee re-verified, its ENSIP-31 token, a Uniswap quote with
  * slippage, and the payer's remaining cap. `refused` is set (and nothing may be signed) when a check fails.
+ * Give `amountOut` in tokenOut's base units, or `amount` as a decimal string in the payee's token: the payee is
+ * resolved once and that one resolution picks the token, its units and the agentId paid.
  */
-export async function preparePayment({ from, to, amountOut, task, verifier, slippageBps = 100, ttlSec = 86_400 }) {
+export async function preparePayment({ from, to, amountOut, amount, task, verifier, slippageBps = 100, ttlSec = 86_400, client }) {
   const payer = fleetAgent(from);
-  const payee = await resolveAgent(to);
+  const payee = await resolveAgent(to, client ? { client } : undefined);
   if (!payee.verified) return { refused: `refusing to pay ${payee.name}: ${payee.problems.join('; ')}`, payee };
   const { policy, policyAbi } = deployments();
   const tokenIn = getAddress(payer.token);
   const tokenOut = preferredToken(payee.paymentPreference, chain.id) || tokenIn;
+  const [decimals, symbol] = await Promise.all([
+    pub.readContract({ address: tokenOut, abi: erc20, functionName: 'decimals' }),
+    pub.readContract({ address: tokenOut, abi: erc20, functionName: 'symbol' }).catch(() => '?'),
+  ]);
+  if (amountOut === undefined) amountOut = parseUnits(String(amount), decimals);
   const q = await quote({ tokenIn, tokenOut, amountOut });
   const maxIn = q.swap ? (q.amountIn * BigInt(10_000 + slippageBps)) / 10_000n : q.amountIn;
   const remaining = await pub.readContract({ address: policy, abi: policyAbi, functionName: 'remainingToday', args: [payer.account, tokenIn] });
@@ -70,7 +77,10 @@ export async function preparePayment({ from, to, amountOut, task, verifier, slip
     deadline: BigInt(Math.floor(Date.now() / 1000) + ttlSec),
     tokenIn, maxIn, tokenOut, amountOut: BigInt(amountOut), poolFee: q.swap ? q.fee : 0,
   };
-  return { payer, payee: { name: payee.name, agentId: payee.agentId, payee: payee.payee, checks: payee.checks }, p, quote: q, remaining, balance, underCap: maxIn <= remaining };
+  return {
+    payer, payee: { name: payee.name, agentId: payee.agentId, payee: payee.payee, checks: payee.checks }, p, quote: q,
+    out: { address: tokenOut, decimals, symbol }, remaining, balance, underCap: maxIn <= remaining,
+  };
 }
 
 /** blox/ (L1) supplies the governed-call plumbing; the agent's call rides the same one-signature path as the owner's. */
@@ -102,7 +112,6 @@ async function asAgent(payer, fnKey, args) {
   });
 }
 
-const tuple = (p) => [p.taskId, p.agentId, p.verifier, p.deadline, p.tokenIn, p.maxIn, p.tokenOut, p.amountOut, p.poolFee];
 const asStruct = (p) => ({ taskId: p.taskId, agentId: p.agentId, verifier: p.verifier, deadline: p.deadline, tokenIn: p.tokenIn, maxIn: p.maxIn, tokenOut: p.tokenOut, amountOut: p.amountOut, poolFee: p.poolFee });
 
 function policyEvents(receipt) {
@@ -184,4 +193,3 @@ export async function escrowOf(escrowId) {
   return { escrowId, requester: t[0], token: t[1], amount: t[2], agentId: t[3], verifier: t[4], deadline: t[5], status: ESCROW_STATUS[t[6]] };
 }
 
-export { tuple as paymentTuple, zeroAddress };

@@ -47,6 +47,17 @@ export function deployments() {
 export const fleetState = () => readJson(FLEET_FILE);
 const saveFleet = (f) => writeJson(FLEET_FILE, f);
 
+/**
+ * The five payer checks for `name`, read from chain now, anchored to this fleet: the name must sit directly under the
+ * fleet file's parent and name the deployed LeashPolicy with its on-chain cap. Every payer path goes through here.
+ * `client` defaults to the Sepolia client (a test passes a reader that fakes a lookalike's records).
+ */
+export function resolveAgent(name, { client = pub } = {}) {
+  return resolveAgentName({
+    client, name, chainId: chain.id, registry: SEPOLIA.identity, parent: fleetState().parent?.name, policy: deployments().policy,
+  });
+}
+
 function tokenAddress(token) {
   const { tokens } = deployments();
   if (tokens[String(token).toUpperCase()]) return tokens[String(token).toUpperCase()];
@@ -158,7 +169,7 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     policy, token: tokenAddr, cap: capUnits, consent,
     paymentPreference: [{ chainId: chain.id, address: deployments().tokens.USDC }],
   });
-  const current = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+  const current = await resolveAgent(name);
   if (!current.verified || current.leash.cap !== capUnits || current.leash.token !== tokenAddr || current.leash.policy !== policy) {
     const rc = await send(ownerWallet, { address: parent.resolver, abi: permissionedResolverAbi, functionName: 'multicall', args: [recordCalls(name, records)] });
     a.recordsTx = rc.transactionHash; save();
@@ -169,9 +180,9 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
   save();
 
   const checks = await until(async () => {
-    const r = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+    const r = await resolveAgent(name);
     return r.verified ? r : null;
-  }, `${name} to verify`, 15, 3000).catch(() => resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity }));
+  }, `${name} to verify`, 15, 3000).catch(() => resolveAgent(name));
   const { policyAbi } = deployments();
   const capOnChain = await pub.readContract({ address: policy, abi: policyAbi, functionName: 'dailyCap', args: [a.account, tokenAddr] }).catch(() => null);
   if (capOnChain !== capUnits) log(`NOTE: ${name}'s leash.cap record is ${capUnits}, LeashPolicy.dailyCap is ${capOnChain}: blox setup sets the on-chain cap`);
@@ -210,7 +221,7 @@ export async function prune({ label, log = console.log }) {
   }
   a.prunedAt = new Date().toISOString();
   saveFleet(fleet);
-  const after = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+  const after = await resolveAgent(name);
   return { entry: a, verifiedAfter: after.verified, addressAfter: after.address };
 }
 
