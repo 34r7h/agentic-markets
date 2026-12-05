@@ -1,8 +1,8 @@
 // One command from a funded operator key to a running leash on Hedera testnet:
 //   node scripts/deploy.mjs [--dry]
-// ProofPayEscrow, SaucerSwapV2Adapter, LeashPolicy (unchanged from Sepolia) and LeashAccount (owner = operator key,
+// ProofPayEscrow, SaucerSwapV2Adapter, LeashPolicy and LeashAccount (owner = operator key,
 // agent = agent key) through the hashio relay; the agent's Hedera account funded; the account's WHBAR wrapped, approved
-// to the policy and capped; a payee agent registered on Hedera's ERC-8004 IdentityRegistry; the HCS decision topic.
+// to the policy and capped; the owner allowed as the only escrow verifier; a payee agent registered on Hedera's ERC-8004 IdentityRegistry; the HCS decision topic.
 // Every step is saved to deployments/hedera.json as it lands, so a rerun resumes. Gas limits are the relay's estimate
 // + 10%, because Hedera charges at least 80% of the limit. --dry prints the gas estimate of each pending step and stops.
 import { encodeFunctionData, encodeDeployData, formatEther, parseAbi, parseEther } from 'viem';
@@ -92,6 +92,9 @@ await step('approvePolicy', () => sendTx('account approves the policy on WHBAR',
   to: account, data: exec(WHBAR, 0n, encodeFunctionData({ abi: parseAbi(['function approve(address,uint256) returns (bool)']), functionName: 'approve', args: [policy, HTS_MAX] })) }));
 await step('setDailyCap', async () => ({ ...(await sendTx(`owner sets the daily cap ${CAP} tinybar WHBAR`, {
   to: account, data: exec(policy, 0n, encodeFunctionData({ abi: artifact('LeashPolicy').abi, functionName: 'setDailyCap', args: [WHBAR, CAP] })) })), extra: { cap: CAP.toString(), token: 'WHBAR' } }));
+// The owner allows itself as the only escrow verifier: the agent cannot name a verifier key of its own.
+await step('setVerifier', async () => ({ ...(await sendTx('owner allows itself as the escrow verifier', {
+  to: account, data: exec(policy, 0n, encodeFunctionData({ abi: artifact('LeashPolicy').abi, functionName: 'setVerifier', args: [ownerAddr, true] })) })), extra: { verifier: ownerAddr } }));
 await step('fundPayee', async () => {
   const r = await sendTx(`fund payee ${PAYEE_HBAR} HBAR`, { to: payeeAddr, value: parseEther(PAYEE_HBAR) });
   let id = null;
@@ -108,6 +111,14 @@ await step('registerPayee', async () => {
   save({ payee: { agentId, owner: payeeAddr, id: await accountIdOf(payeeAddr), registry: IDENTITY, tx: r.hash, link: r.link } });
   return { ...r, extra: { agentId } };
 });
+// A redeploy of the policy and account onto an existing topic says so on the trail.
+if (d.hcs?.topicId && !d.setup?.redeployLogged && d.superseded?.length) {
+  const prev = d.superseded[d.superseded.length - 1];
+  const g = await logDecision(d.hcs.topicId, 'operator', { by: 'owner', action: 'setup', decision: 'policy-redeployed', account, policy, supersedes: prev.LeashPolicy?.address, why: prev.why, verifier: ownerAddr });
+  await readDecisions(d.hcs.topicId, { wantSeq: g.seq });
+  save({ setup: { ...(d.setup || {}), redeployLogged: { seq: g.seq } } });
+  log('HCS redeploy message', g.seq);
+}
 if (!d.hcs?.topicId) {
   const t = await createTopic('LEASH decisions: allowed, refused, pending, approved, declined');
   save({ hcs: { topicId: t.topicId, createTx: t.txId, hashscan: topicLink(t.topicId), submitKey: 'KeyList 1-of-2 (owner, agent)' } });

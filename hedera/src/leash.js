@@ -43,13 +43,13 @@ export async function spending() {
     human: { cap: fmt(cap, WHBAR), spentToday: fmt(spent, WHBAR), remainingToday: fmt(remaining, WHBAR), balance: fmt(balance, WHBAR), oneSauceCosts: fmt(oneSauce.amountIn, WHBAR) } };
 }
 
-function payment(L, task, amountOut, maxIn) {
+export function payment(L, task, amountOut, maxIn) {
   return { taskId: keccak256(toHex(`leash-hedera:${task}:${Date.now()}`)), agentId: L.payeeAgentId, verifier: L.verifier,
     deadline: BigInt(Math.floor(Date.now() / 1000) + 3 * 86_400), tokenIn: WHBAR, maxIn, tokenOut: SAUCE, amountOut, poolFee: POOL_FEE };
 }
 const brief = (p) => ({ taskId: p.taskId, payeeAgentId: p.agentId, amountOut: fmt(p.amountOut, SAUCE), maxIn: fmt(p.maxIn, WHBAR) });
 
-function revertName(e) {
+export function revertName(e) {
   const r = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : null;
   if (r?.data?.errorName) return `${r.data.errorName}(${(r.data.args || []).join(', ')})`;
   const data = e?.walk?.()?.data || e?.data || e?.cause?.data || (e?.message || '').match(/0x[0-9a-f]{8,}/i)?.[0];
