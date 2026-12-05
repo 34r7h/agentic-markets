@@ -154,17 +154,26 @@ export async function spending(nameOrLabel) {
   return { name: a.name, account: a.account, agentId: a.agentId, token, cap, spent, remaining, balance, reputation: await reputationOf(a.agentId).catch(() => null) };
 }
 
-/** Every request the agent's account filed, newest first, with its status and expiry. */
+/**
+ * Every request the agent's account filed, newest first: its status, expiry and the whole payment it would make
+ * (payee agentId, verifier, escrow deadline, tokens and amounts), so the owner sees what one tap approves.
+ */
 export async function pending(nameOrLabel, { all = false } = {}) {
   const a = fleetAgent(nameOrLabel);
   const { policy, policyAbi } = deployments();
   const ids = await pub.readContract({ address: policy, abi: policyAbi, functionName: 'requestIdsOf', args: [a.account] });
-  const now = BigInt(Math.floor(Date.now() / 1000));
   const out = [];
   for (const id of [...ids].reverse()) {
+    // requestOf reads EXPIRED itself (block.timestamp > expiresAt, the same test approve reverts on): use its status,
+    // not a local clock.
     const [p, status, expiresAt] = await pub.readContract({ address: policy, abi: policyAbi, functionName: 'requestOf', args: [id] });
-    const s = REQUEST_STATUS[status] === 'PENDING' && expiresAt <= now ? 'EXPIRED' : REQUEST_STATUS[status];
-    if (all || s === 'PENDING') out.push({ id, status: s, expiresAt, agentId: p.agentId, tokenIn: p.tokenIn, maxIn: p.maxIn, tokenOut: p.tokenOut, amountOut: p.amountOut, taskId: p.taskId });
+    const s = REQUEST_STATUS[status];
+    if (all || s === 'PENDING') {
+      out.push({
+        id, status: s, expiresAt, taskId: p.taskId, agentId: p.agentId, verifier: p.verifier, deadline: p.deadline,
+        tokenIn: p.tokenIn, maxIn: p.maxIn, tokenOut: p.tokenOut, amountOut: p.amountOut, poolFee: p.poolFee,
+      });
+    }
   }
   return { name: a.name, account: a.account, requests: out };
 }
