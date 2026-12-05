@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getAddress, keccak256, parseAbi, parseEventLogs, stringToHex, zeroAddress } from 'viem';
-import { REPO, SEPOLIA, chain, keyAccount, publicClient as pub, readJson, DEPLOYMENTS } from './config.js';
+import { BLOX_DIR, REPO, SEPOLIA, chain, keyAccount, publicClient as pub, readJson, DEPLOYMENTS } from './config.js';
 import { preferredToken, resolveAgentName } from './ens.js';
 import { deployments, fleetState, reputationOf } from './fleet.js';
 
@@ -75,7 +75,7 @@ export async function preparePayment({ from, to, amountOut, task, verifier, slip
 
 /** blox/ (L1) supplies the governed-call plumbing; the agent's call rides the same one-signature path as the owner's. */
 async function blox() {
-  const dir = path.join(REPO, 'blox');
+  const dir = BLOX_DIR;
   if (!fs.existsSync(path.join(dir, 'common.mjs'))) throw new Error('blox/common.mjs is not on disk (L1)');
   const common = await import(path.join(dir, 'common.mjs'));
   const sdk = await import('@bloxchain/sdk');
@@ -86,7 +86,7 @@ async function blox() {
 async function asAgent(payer, fnKey, args) {
   const { common, sdk } = await blox();
   const { FN, governedCall, publicClient, chain: c, walletFor, accountFromKeyFile, POLICY, policyAbi } = common;
-  const { keyFile } = await import(path.join(REPO, 'blox', 'keys.mjs'));
+  const { keyFile } = await import(path.join(BLOX_DIR, 'keys.mjs'));
   const agent = keyAccount(payer.agentKeyFile);
   const broadcaster = accountFromKeyFile(keyFile('broadcaster'));
   const account = getAddress(payer.account);

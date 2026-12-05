@@ -29,6 +29,23 @@
       "decimals": 18,
       "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
       "spawnedAt": "2026-12-05T08:06:26.711Z"
+    },
+    "scout": {
+      "name": "scout.leashed.eth",
+      "agentKeyFile": "leash-scout.key",
+      "agentKey": "0x6f41e56aA70575C8Ffe401Ef517696811723C121",
+      "account": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df",
+      "agentId": "11705",
+      "registerTx": "0x191296d30d57e048563cd6b5f6cd5e1cd35a51787400ab0a3764476de8e5b89d",
+      "uriTx": "0x0bde5601d4eeab281c2b92fe857eb932a51dbe79fd81de0af3e0c6a399a3dade",
+      "identityTransferTx": "0x83b487cc3757119ac583c2a8f8ea71b5e20babb12720e46077ecc1cd72700e8d",
+      "subnameTx": "0xc992932e9e37a8c7d344a92c60f6093ac807020c26521d18fdbe88c501bcb56f",
+      "recordsTx": "0xeffb08a09989a5dc5033d355bb3a0bdbc4f1c4661431134868935038a69cc7e3",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "5000000",
+      "decimals": 6,
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "spawnedAt": "2026-12-05T08:22:02.680Z"
     }
   }
 }

@@ -9,7 +9,8 @@
     "prune": "node scripts/prune.mjs",
     "check": "node scripts/check-name.mjs",
     "mcp": "node src/mcp.js",
-    "agent": "node agent/run.mjs"
+    "agent": "node agent/run.mjs",
+    "e2e:fork": "node test/fork-e2e.mjs"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",

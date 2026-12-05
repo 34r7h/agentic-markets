@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { erc20Abi, formatEther, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
 import {
-  DEPLOYMENTS, FLEET_FILE, REPO, SEPOLIA, chain, ensureKey, keyAccount, publicClient as pub, readJson, send, until,
+  BLOX_DIR, DEPLOYMENTS, FLEET_FILE, REPO, SEPOLIA, chain, ensureKey, keyAccount, publicClient as pub, readJson, send, until,
   walletFor, writeJson,
 } from './config.js';
 import {
@@ -55,7 +55,7 @@ function tokenAddress(token) {
 
 /** The blox/ half (L1): setupLeashAccount and revokeAgent, when that module is on disk. */
 async function bloxModule() {
-  const f = path.join(REPO, 'blox', 'leash-account.mjs');
+  const f = path.join(BLOX_DIR, 'leash-account.mjs');
   return fs.existsSync(f) ? import(f) : null;
 }
 

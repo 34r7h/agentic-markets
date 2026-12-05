@@ -36,6 +36,8 @@ export const SEPOLIA = {
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '..', '..');
+// blox/ (L1) lives in the repo; LEASH_BLOX_DIR points at another checkout's copy (a fork run, or before L1 merges).
+export const BLOX_DIR = process.env.LEASH_BLOX_DIR || path.join(REPO, 'blox');
 export const KEY_DIR = process.env.LEASH_KEY_DIR || path.join(os.homedir(), '.config', 'proofpay-ethglobal');
 
 // deployments/sepolia.json belongs to L1 (contracts); the fleet keeps its own file so the two lanes never collide.
