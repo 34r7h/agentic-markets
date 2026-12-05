@@ -1,0 +1,163 @@
+{
+  "accounts": {
+    "demo": {
+      "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+      "mintTx": "0x88b342deadcf2e82c6a0541983f0689217c85e29326e8f9942dcb66491619a25",
+      "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "guardBatchTx": "0xb0f4599067fc2d87f3ee4350ae04b88a9fbecc39397ae25b719153e46f7181b4",
+      "agentRoleName": "LEASH_AGENT_MXA4YVQL",
+      "agentRole": "0xa6cb9f8203b28e9e72a1472885b8739444cf2edc0c542f46d970aaa355c9e273",
+      "roleBatchTx": "0x9c6ff2bf51edb9fad7240afbfca49632b2ceb602d977796d0f8f2c60bd452514",
+      "cap": "200000000000000",
+      "setCapTx": "0xa22128ab516f45f81343166158260295c079793939d224a9109c6ab0221c88c5",
+      "approvePolicyTx": "0xdc8e6c35b71943cabdd0228b6b9418c40482774caf8676040197cd85d6724ef8",
+      "fundTx": {
+        "wrap": "0x96ab0482db87ee6352205221d4754133195052231bc3efe012a6c622b9847e56",
+        "send": "0xdf5c6b57b5f2a2b522283addfc421c7862b3b0ec9deb5512ef7292a4c38f0e5f"
+      },
+      "verified": {
+        "stateKey": "demo",
+        "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+        "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+        "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+        "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+        "agentRole": "0xa6cb9f8203b28e9e72a1472885b8739444cf2edc0c542f46d970aaa355c9e273",
+        "txs": {
+          "guardBatch": "0xb0f4599067fc2d87f3ee4350ae04b88a9fbecc39397ae25b719153e46f7181b4",
+          "roleBatch": "0x9c6ff2bf51edb9fad7240afbfca49632b2ceb602d977796d0f8f2c60bd452514",
+          "setCap": "0xa22128ab516f45f81343166158260295c079793939d224a9109c6ab0221c88c5",
+          "approvePolicy": "0xdc8e6c35b71943cabdd0228b6b9418c40482774caf8676040197cd85d6724ef8",
+          "fund": {
+            "wrap": "0x96ab0482db87ee6352205221d4754133195052231bc3efe012a6c622b9847e56",
+            "send": "0xdf5c6b57b5f2a2b522283addfc421c7862b3b0ec9deb5512ef7292a4c38f0e5f"
+          }
+        },
+        "agentRoleWallets": [
+          "0x298e9209D330541191Eaa9d271e732A1989e9A6e"
+        ],
+        "agentRoleSelectors": [
+          "0xe59f2ad5",
+          "0x0135db47",
+          "0xde0df793"
+        ],
+        "ownerHas": {
+          "setDailyCap": true,
+          "approveRequest": true,
+          "cancel": true,
+          "erc20Approve": true
+        },
+        "whitelist": {
+          "pay": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "request": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "setDailyCap": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "approveRequest": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "cancel": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "erc20Approve": [
+            "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14"
+          ]
+        },
+        "dailyCapWeth": "0.0002",
+        "accountWeth": "0.002"
+      }
+    },
+    "buyer": {
+      "account": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
+      "adopted": true,
+      "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "guardBatchTx": "0x545fe635ee8e52208b0ff5caaf3f4b85ddcb48670a4dff0774582ac2190d9be3",
+      "agentRoleName": "LEASH_AGENT_MXA50NK5",
+      "agentRole": "0xaa9dee029e7a83efe1419c0666e117bbf13215aa5a50cbb0d7d0bd4851af9051",
+      "roleBatchTx": "0xbe8d80c35bdd1bba27976cd2a41f50347a0fbbbc70b8af499b3b57be514f7dc3",
+      "cap": "100000000000000",
+      "setCapTx": "0xe41530db732330754d151ea23f867a0a5197bd39487bee74a26b78e1f7edcf7c",
+      "approvePolicyTx": "0x6ec81821a439dc7077a3f4c3ddd3eb96e67100a9ce925abb5c4b302259b264ca",
+      "fundTx": {
+        "wrap": "0x8ceac840f6b0c407237837e37ab9803db6ce3f74f5c1a18c3ee20179a7a7ef67",
+        "send": "0x222f549d0e0cb41e73966aa519818592faa51be7ce4e520e190b9d696d2fa77a"
+      },
+      "verified": {
+        "stateKey": "buyer",
+        "account": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
+        "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+        "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+        "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+        "agentRole": "0xaa9dee029e7a83efe1419c0666e117bbf13215aa5a50cbb0d7d0bd4851af9051",
+        "txs": {
+          "roleBatch": "0xbe8d80c35bdd1bba27976cd2a41f50347a0fbbbc70b8af499b3b57be514f7dc3",
+          "setCap": "0xe41530db732330754d151ea23f867a0a5197bd39487bee74a26b78e1f7edcf7c",
+          "approvePolicy": "0x6ec81821a439dc7077a3f4c3ddd3eb96e67100a9ce925abb5c4b302259b264ca",
+          "fund": {
+            "wrap": "0x8ceac840f6b0c407237837e37ab9803db6ce3f74f5c1a18c3ee20179a7a7ef67",
+            "send": "0x222f549d0e0cb41e73966aa519818592faa51be7ce4e520e190b9d696d2fa77a"
+          }
+        },
+        "agentRoleWallets": [
+          "0x298e9209D330541191Eaa9d271e732A1989e9A6e"
+        ],
+        "agentRoleSelectors": [
+          "0xe59f2ad5",
+          "0x0135db47",
+          "0xde0df793"
+        ],
+        "ownerHas": {
+          "setDailyCap": true,
+          "approveRequest": true,
+          "cancel": true,
+          "erc20Approve": true
+        },
+        "whitelist": {
+          "pay": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "request": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "setDailyCap": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "approveRequest": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "cancel": [
+            "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba"
+          ],
+          "erc20Approve": [
+            "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14"
+          ]
+        },
+        "dailyCapWeth": "0.0001",
+        "accountWeth": "0.0003"
+      }
+    },
+    "scout": {
+      "mintTx": "0xf9eb6e565114f7d6204e827b3b4c16bf95930c0c89e791f12d12f9e6e6f15e79",
+      "account": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df",
+      "agent": "0x6f41e56aA70575C8Ffe401Ef517696811723C121",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "guardBatchTx": "0x470fb9d2632d50c8d51bea39311176662a4481d14cf925a7d025afbc443834a7",
+      "agentRoleName": "LEASH_AGENT_MXA54Q0U",
+      "agentRole": "0x3f9a4913b70c44533e7c6ef27c6d79d6de159245ae8b57c93920e2ef4104372a",
+      "roleBatchTx": "0xd9477c8371ebbf4c542beb00089e6b764a0bd35bdaf08754197ab6077eaf5b2a",
+      "cap": "5000000",
+      "setCapTx": "0x7f86c25f0b73036720ea375a647759d498b6692b894ee23a4bd4fcbc96ebe9aa",
+      "approvePolicyTx": "0x42787af7b02cec07b5c59032000cc89249399486af54775722e5308fd84525ed"
+    }
+  },
+  "chainId": 11155111,
+  "updatedAt": "2026-12-05T08:19:38.918Z"
+}
