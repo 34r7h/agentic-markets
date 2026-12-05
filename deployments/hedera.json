@@ -1,0 +1,136 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "rpc": "https://testnet.hashio.io/api",
+  "mirror": "https://testnet.mirrornode.hedera.com/api/v1",
+  "owner": {
+    "evm": "0x12117Fa509024Ad4209Ef0840eF761647f3CD268",
+    "id": "0.0.11742636"
+  },
+  "agent": {
+    "evm": "0xed14D9Ffbe8Ae8064ca599Bc2B556cbF7bCDCbd8",
+    "id": "0.0.11742760"
+  },
+  "external": {
+    "saucerSwapV2Router": {
+      "address": "0x0000000000000000000000000000000000159398",
+      "id": "0.0.1414040"
+    },
+    "quoterV2": {
+      "address": "0x00000000000000000000000000000000001535B2",
+      "id": "0.0.1390002"
+    },
+    "WHBAR": {
+      "address": "0x0000000000000000000000000000000000003aD2",
+      "id": "0.0.15058",
+      "decimals": 8
+    },
+    "WHBARContract": {
+      "address": "0x0000000000000000000000000000000000003aD1",
+      "id": "0.0.15057"
+    },
+    "SAUCE": {
+      "address": "0x0000000000000000000000000000000000120f46",
+      "id": "0.0.1183558",
+      "decimals": 6
+    },
+    "poolFee": 3000,
+    "erc8004Identity": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "erc8004Reputation": "0x8004B663056A597Dffe9eCcC1965A193B7388713"
+  },
+  "updatedAt": "2026-12-05T09:11:40.694Z",
+  "contracts": {
+    "ProofPayEscrow": {
+      "address": "0x91e99ab2256671e902c9a60118a2a08fede1c632",
+      "id": "0.0.11742751",
+      "tx": "0x407f18154e73d6c979f1f6edb31187fe4033bfe763bb5e5e40d3534ed07c6e9a",
+      "gasUsed": "1485607",
+      "hashscan": "https://hashscan.io/testnet/contract/0x91e99ab2256671e902c9a60118a2a08fede1c632",
+      "txLink": "https://hashscan.io/testnet/transaction/0x407f18154e73d6c979f1f6edb31187fe4033bfe763bb5e5e40d3534ed07c6e9a"
+    },
+    "SaucerSwapV2Adapter": {
+      "address": "0x17919333cf19324eba9cf921e3689d0776e24823",
+      "id": "0.0.11742755",
+      "tx": "0x9ef56564aab5e28c518f7a15798c0c5e25bb9d46943fdfcadbed3f14fb0a6dec",
+      "gasUsed": "366795",
+      "hashscan": "https://hashscan.io/testnet/contract/0x17919333cf19324eba9cf921e3689d0776e24823",
+      "txLink": "https://hashscan.io/testnet/transaction/0x9ef56564aab5e28c518f7a15798c0c5e25bb9d46943fdfcadbed3f14fb0a6dec"
+    },
+    "LeashPolicy": {
+      "address": "0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3",
+      "id": "0.0.11742756",
+      "tx": "0xcb0b9c4e21c2201e4872ed5711d6c86a636df1222e619118bb7dd0d7ed4be672",
+      "gasUsed": "1608738",
+      "hashscan": "https://hashscan.io/testnet/contract/0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3",
+      "txLink": "https://hashscan.io/testnet/transaction/0xcb0b9c4e21c2201e4872ed5711d6c86a636df1222e619118bb7dd0d7ed4be672"
+    },
+    "LeashAccount": {
+      "address": "0x8e897d88ec5fc64335bb8a4950c98b22a75b6444",
+      "id": "0.0.11742757",
+      "tx": "0x49435c3fc49c4058979032b01d207b930f68593da306128603e99dee2cf13645",
+      "gasUsed": "545093",
+      "hashscan": "https://hashscan.io/testnet/contract/0x8e897d88ec5fc64335bb8a4950c98b22a75b6444",
+      "txLink": "https://hashscan.io/testnet/transaction/0x49435c3fc49c4058979032b01d207b930f68593da306128603e99dee2cf13645"
+    }
+  },
+  "setup": {
+    "fundAgent": {
+      "tx": "0xc1fbce0977f4a04149446a467b37017a4d8ced5129f7f961332a031600de6858",
+      "gasUsed": "607856",
+      "link": "https://hashscan.io/testnet/transaction/0xc1fbce0977f4a04149446a467b37017a4d8ced5129f7f961332a031600de6858",
+      "hbar": "2",
+      "agentAccount": "0.0.11742760"
+    },
+    "wrapWhbar": {
+      "tx": "0x8801c8d0ce65a12a5dac3926c019b726edcc6793bb04fcd1ec90bfbb9e1fc096",
+      "gasUsed": "783048",
+      "link": "https://hashscan.io/testnet/transaction/0x8801c8d0ce65a12a5dac3926c019b726edcc6793bb04fcd1ec90bfbb9e1fc096",
+      "whbar": "0.5"
+    },
+    "approvePolicy": {
+      "tx": "0xff30f90c36d57767d49edb488bf9a013e76f5372d15c0a4032d1ab0c77163d76",
+      "gasUsed": "736219",
+      "link": "https://hashscan.io/testnet/transaction/0xff30f90c36d57767d49edb488bf9a013e76f5372d15c0a4032d1ab0c77163d76"
+    },
+    "setDailyCap": {
+      "tx": "0xf472ce8c76d6e394f1602d5497d3cc31f2808c85f11d5527bd03c72f234cb5ee",
+      "gasUsed": "52578",
+      "link": "https://hashscan.io/testnet/transaction/0xf472ce8c76d6e394f1602d5497d3cc31f2808c85f11d5527bd03c72f234cb5ee",
+      "cap": "10000000",
+      "token": "WHBAR"
+    },
+    "fundPayee": {
+      "tx": "0x676904140b5b49183daa20bf516ef2012ea9d2118955e8e141a7a729efc5ac71",
+      "gasUsed": "607854",
+      "link": "https://hashscan.io/testnet/transaction/0x676904140b5b49183daa20bf516ef2012ea9d2118955e8e141a7a729efc5ac71",
+      "hbar": "2",
+      "payeeAccount": "0.0.11742935",
+      "payee": "0x7C6F6960aB5d4D8FB4b53b3418cA55C06f841B7C"
+    },
+    "registerPayee": {
+      "tx": "0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+      "gasUsed": "316123",
+      "link": "https://hashscan.io/testnet/transaction/0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+      "agentId": "329"
+    }
+  },
+  "hcs": {
+    "topicId": "0.0.11742782",
+    "createTx": "0.0.11742636@1796461203.233165806",
+    "hashscan": "https://hashscan.io/testnet/topic/0.0.11742782",
+    "submitKey": "KeyList 1-of-2 (owner, agent)"
+  },
+  "supersededPayee": {
+    "agentId": "328",
+    "tx": "0x7de790bd96c0dd0b60dc4c27f15e681f406fc18fab78398201b7bec0136f8f61",
+    "why": "registered by the owner key, so ProofPayEscrow refuses it as SelfDealing (verifier == agent owner)"
+  },
+  "payee": {
+    "agentId": "329",
+    "owner": "0x7C6F6960aB5d4D8FB4b53b3418cA55C06f841B7C",
+    "id": "0.0.11742935",
+    "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "tx": "0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+    "link": "https://hashscan.io/testnet/transaction/0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b"
+  }
+}
