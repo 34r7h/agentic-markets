@@ -8,7 +8,8 @@
     "spawn": "node scripts/spawn.mjs",
     "prune": "node scripts/prune.mjs",
     "check": "node scripts/check-name.mjs",
-    "mcp": "node src/mcp.js"
+    "mcp": "node src/mcp.js",
+    "agent": "node agent/run.mjs"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",
