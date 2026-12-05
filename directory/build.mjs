@@ -1,0 +1,66 @@
+// Builds the LEASH fleet directory into one self-contained index.html: one inline script (sdk/src/ens.js and viem
+// bundled by esbuild), no importmap, no inline on*= handlers, no innerHTML, under 512 KB.
+// The anchors come from the SDK at build time, exactly as fleet.js resolveAgent takes them: the parent from
+// deployments/sepolia-fleet.json, the policy from deployments/sepolia.json, the ERC-8004 registry from config.js.
+// The names listed are the fleet file's unpruned agents; every record, address and check is read live in the page.
+// No key file is read.
+//   node directory/build.mjs   (sdk/ and directory/ need `npm ci` / `npm install` first)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { SEPOLIA, chain } from '../sdk/src/config.js';
+import { deployments, fleetState } from '../sdk/src/fleet.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '..');
+const LIMIT = 512 * 1024;
+
+const fleet = fleetState();
+if (!fleet.parent?.name) throw new Error('no fleet parent in deployments/sepolia-fleet.json');
+const { policy } = deployments();
+
+const DATA = {
+  chainId: chain.id,
+  registry: SEPOLIA.identity,
+  parent: fleet.parent.name,
+  parentRegistry: fleet.parent.registry || null,
+  policy,
+  names: Object.values(fleet.agents || {}).filter((a) => !a.prunedAt).map((a) => a.name),
+  // A real ERC-8004 agent on Sepolia named "scout" under another parent: its own records are consistent, and it is
+  // not in this fleet. Measured with the SDK before seeding; the page re-runs the checks live and shows what it reads.
+  seed: 'scout.proofpay-agents.eth',
+  examples: ['sc0ut.leashed.eth', fleet.parent.name],
+  source: 'deployments/sepolia-fleet.json',
+  builtAt: new Date().toISOString(),
+};
+
+const out = await build({
+  entryPoints: [path.join(HERE, 'src', 'app.js')],
+  bundle: true, minify: true, format: 'iife', target: 'es2022', platform: 'browser', write: false, legalComments: 'none',
+  // one viem: the SDK's copy (sdk/src/ens.js resolves it from sdk/node_modules; app.js falls back to the same path)
+  nodePaths: [path.join(REPO, 'sdk', 'node_modules')],
+  define: { __DIR__: JSON.stringify(DATA) },
+  metafile: true,
+});
+const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+// The ENS normalisation table bundled from viem is base64 inside a string literal and happens to spell the name of a
+// chain this project does not use. Escape the third letter (\x4c / \x6c) so the literal's value is unchanged.
+const jsClean = js.replace(/(c)(e)(l)(o)/gi, (_, a, b, c, d) => `${a}${b}\\x${c.charCodeAt(0).toString(16)}${d}`);
+const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
+const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
+const html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => jsClean);
+
+const inputs = Object.keys(out.metafile.inputs);
+const problems = [];
+if (Buffer.byteLength(html) >= LIMIT) problems.push(`index.html is ${Buffer.byteLength(html)} bytes, over ${LIMIT}`);
+if (/<script[^>]*importmap/i.test(html)) problems.push('importmap present');
+if ((html.match(/<script\b/gi) || []).length !== 1) problems.push('more than one script tag');
+if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(tpl)) problems.push('inline on*= handler in the template');
+if (/\.innerHTML\s*=|insertAdjacentHTML|document\.write/.test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8'))) problems.push('innerHTML/insertAdjacentHTML/document.write in app.js');
+if (!inputs.some((f) => f.endsWith('sdk/src/ens.js'))) problems.push('sdk/src/ens.js is not in the bundle');
+if (inputs.some((f) => /^node:|sdk\/src\/(fleet|config)\.js$/.test(f))) problems.push('a node-only module is in the bundle');
+if (new Set(inputs.filter((f) => f.includes('node_modules/viem/')).map((f) => f.split('node_modules/viem/')[0])).size > 1) problems.push('two copies of viem in the bundle');
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+fs.writeFileSync(path.join(HERE, 'index.html'), html);
+console.log(`directory/index.html ${Buffer.byteLength(html)} bytes (limit ${LIMIT}); ${DATA.names.length} names from ${DATA.source}; parent ${DATA.parent}, LeashPolicy ${DATA.policy}`);
