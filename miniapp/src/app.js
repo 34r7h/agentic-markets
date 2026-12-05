@@ -173,7 +173,7 @@ function requestCard(r) {
   return h('article', { class: `req ${st.toLowerCase()}` },
     h('header', {},
       h('div', {},
-        h('span', { class: 'pill', text: st }),
+        h('span', { class: 'pill', text: st[0] + st.slice(1).toLowerCase() }),
         h('h3', {}, `#${r.id} `, h('span', { class: 'from', text: r.agent.name }), ' → ', h('span', { class: 'to', text: payee ? payee.name : `agent #${r.p.agentId}` }))),
       live ? h('div', { class: 'clock', 'data-expires': String(r.expiresAt), text: countdown(r.expiresAt) }) : null),
     h('p', { class: 'ask' },
@@ -190,19 +190,19 @@ function requestCard(r) {
 }
 
 const KIND = {
-  Paid: { icon: '●', cls: 'paid', text: (i) => [nameOf(i.args.account), ' paid agent #', String(i.args.agentId), ' ', h('span', { class: 'amt', text: fmt(i.args.spentIn, agentByAccount.get(lc(i.args.account))?.token || Object.keys(D.tokens)[0]) })] },
-  Requested: { icon: '◐', cls: 'requested', text: (i) => [nameOf(i.args.account), ` asked the owner for request #${i.args.id}`] },
-  Approved: { icon: '✓', cls: 'approved', text: (i) => [`Owner approved request #${i.args.id}; escrow funded`] },
-  Cancelled: { icon: '✕', cls: 'cancelled', text: (i) => [`Owner cancelled request #${i.args.id}`] },
-  CapSet: { icon: '⟂', cls: 'cap', text: (i) => [`Cap set for ${nameOf(i.args.account)}: `, h('span', { class: 'amt', text: `${fmt(i.args.cap, i.args.token)}/day` })] },
-  RefundForwarded: { icon: '↩', cls: 'cap', text: (i) => [`Refund of ${fmt(i.args.amount, agentByAccount.get(lc(i.args.account))?.token || Object.keys(D.tokens)[0])} forwarded to ${nameOf(i.args.account)}`] },
-  Refused: { icon: '⛔', cls: 'refused', text: (i) => [`Guard refused a call on ${nameOf(i.address)}: the inner call failed and nothing moved`] },
+  Paid: { cls: 'paid', text: (i) => [nameOf(i.args.account), ' paid agent #', String(i.args.agentId), ' ', h('span', { class: 'amt', text: fmt(i.args.spentIn, agentByAccount.get(lc(i.args.account))?.token || Object.keys(D.tokens)[0]) })] },
+  Requested: { cls: 'requested', text: (i) => [nameOf(i.args.account), ` asked the owner for request #${i.args.id}`] },
+  Approved: { cls: 'approved', text: (i) => [`Owner approved request #${i.args.id}; escrow funded`] },
+  Cancelled: { cls: 'cancelled', text: (i) => [`Owner cancelled request #${i.args.id}`] },
+  CapSet: { cls: 'cap', text: (i) => [`Cap set for ${nameOf(i.args.account)}: `, h('span', { class: 'amt', text: `${fmt(i.args.cap, i.args.token)}/day` })] },
+  RefundForwarded: { cls: 'cap', text: (i) => [`Refund of ${fmt(i.args.amount, agentByAccount.get(lc(i.args.account))?.token || Object.keys(D.tokens)[0])} forwarded to ${nameOf(i.args.account)}`] },
+  Refused: { cls: 'refused', text: (i) => [`Guard refused a call on ${nameOf(i.address)}: the inner call failed and nothing moved`] },
 };
 
 function activityRow(i) {
   const k = KIND[i.kind];
   return h('li', { class: `ev ${k.cls}` },
-    h('span', { class: 'ico', 'aria-hidden': 'true', text: k.icon }),
+    h('span', { class: 'ico', 'aria-hidden': 'true' }),
     h('span', { class: 'what' }, k.text(i)),
     h('span', { class: 'when' }, h('time', { text: i.time ? ago(i.time) : '' }), ' ', txLink(i.tx)));
 }
@@ -324,10 +324,10 @@ function render() {
   }
   const total = state.agents.reduce((s, a) => s + (a.reputation?.count || 0), 0);
   mount('stats',
-    h('div', {}, h('b', { text: String(state.agents.length) }), h('span', { text: 'agents on a leash' })),
-    h('div', {}, h('b', { text: String(pending.length) }), h('span', { text: 'waiting on you' })),
-    h('div', {}, h('b', { text: String(total) }), h('span', { text: 'verified jobs' })),
-    h('div', {}, h('b', { text: state.activity ? String(state.activity.total) : '…' }), h('span', { text: 'on-chain events' })));
+    h('div', {}, h('b', { text: String(state.agents.length) }), h('span', { text: state.agents.length === 1 ? ' agent' : ' agents' })),
+    h('div', { class: pending.length ? 'due' : '' }, h('b', { text: String(pending.length) }), h('span', { text: ' waiting on you' })),
+    h('div', {}, h('b', { text: String(total) }), h('span', { text: total === 1 ? ' verified job' : ' verified jobs' })),
+    h('div', {}, h('b', { text: state.activity ? String(state.activity.total) : '…' }), h('span', { text: ' events on chain' })));
   $('block').textContent = state.block ? `block ${state.block}` : '';
   renderWallet();
 }
