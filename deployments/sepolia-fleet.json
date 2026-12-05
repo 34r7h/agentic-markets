@@ -23,11 +23,11 @@
       "uriTx": "0x471fa81e17b1502fc9981e9c67e59c30176917f71f9054d04b227fa54a5d6454",
       "identityTransferTx": "0x4d9bb8e670ea6a3882d505c9d70e728cbb96ec1512481f5aa9e41054dd29f4dd",
       "subnameTx": "0xefa7dbf8f8bc9f8f42518047589dea837709c286d377a249345ee2ccbb2d2194",
-      "recordsTx": "0x80fc43bbf35db4171cb8ec77f1704bac56f0c2d7d479f88af248ab64f5008540",
+      "recordsTx": "0x8a605553eeddae981d1a8fc4e0e312bd2a02fb33afd5142493bccd81725a5830",
       "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
       "cap": "100000000000000",
       "decimals": 18,
-      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
       "spawnedAt": "2026-12-05T08:06:26.711Z"
     },
     "scout": {
@@ -40,11 +40,11 @@
       "uriTx": "0x0bde5601d4eeab281c2b92fe857eb932a51dbe79fd81de0af3e0c6a399a3dade",
       "identityTransferTx": "0x83b487cc3757119ac583c2a8f8ea71b5e20babb12720e46077ecc1cd72700e8d",
       "subnameTx": "0xc992932e9e37a8c7d344a92c60f6093ac807020c26521d18fdbe88c501bcb56f",
-      "recordsTx": "0xeffb08a09989a5dc5033d355bb3a0bdbc4f1c4661431134868935038a69cc7e3",
+      "recordsTx": "0xb571abe6ad842fccacda8a79532f7f05edf64ff9e3a147c2f07978283980102b",
       "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       "cap": "5000000",
       "decimals": 6,
-      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
       "spawnedAt": "2026-12-05T08:22:02.680Z"
     }
   }
