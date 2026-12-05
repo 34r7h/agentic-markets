@@ -220,14 +220,22 @@ $('pay').onclick = async () => {
     log(`2. fundByName(${esc(current.name)}): re-checks the name, approves, locks ${formatUnits(amount, 6)} in the escrow…`);
     const f = await pp.fundByName({ name: current.name, taskId, amount, verifier: me, deadline: BigInt(Math.floor(Date.now() / 1000) + 86400) });
     log(`   <a href="${txl(f.hash)}" target="_blank" rel="noopener">${f.hash}</a>  agent #${f.agent.agentId}`);
+    // The read node may lag the fund receipt; release only once it sees the task as Funded.
+    for (let i = 0; i < 30 && (await pp.getTask({ taskId, requester: me })).status !== 'Funded'; i++) await new Promise((r) => setTimeout(r, 1500));
     const resultHash = resultHashOf(`demo deliverable ${taskId}`);
     log('3. Signing the release as the verifier (EIP-712, score 90)…');
     const signature = await pp.signRelease({ taskId, requester: me, resultHash, score: 90 });
     log('4. Relaying the release: pays the agent and writes its ERC-8004 feedback…');
     const rel = await pp.release({ taskId, requester: me, resultHash, score: 90, signature });
     log(`   <a href="${txl(rel.hash)}" target="_blank" rel="noopener">${rel.hash}</a>  feedback recorded: ${rel.feedbackRecorded}`);
-    const after = await pub.readContract({ address: token, abi: erc20, functionName: 'balanceOf', args: [current.payee] });
-    const rep1 = await pp.reputation(current.agentId);
+    // Public RPCs are load-balanced: a node can lag the receipt by a block, so read until it has caught up.
+    let after, rep1;
+    for (let i = 0; i < 20; i++) {
+      [after, rep1] = await Promise.all([
+        pub.readContract({ address: token, abi: erc20, functionName: 'balanceOf', args: [current.payee] }), pp.reputation(current.agentId)]);
+      if (rep1.count > rep0.count && after > before) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
     log(`Done. The agent's payee received ${formatUnits(after - before, 6)} MockUSDC; paid, verified tasks ${rep0.count} → ${rep1.count}.`);
     resolve();
   } catch (e) {
