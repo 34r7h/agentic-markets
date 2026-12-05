@@ -71,14 +71,19 @@ Every address and hash is in [`deployments/sepolia.json`](deployments/sepolia.js
 
 | Contract | Id / address |
 |---|---|
-| LeashPolicy | [0.0.11742756](https://hashscan.io/testnet/contract/0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3) |
+| LeashPolicy (with the red-team fixes) | [0.0.11743001](https://hashscan.io/testnet/contract/0x10f47276c3fef2bfbdff551cd6b510ac061b72f0) |
+| LeashAccount (agent: pay and request only) | [0.0.11743004](https://hashscan.io/testnet/contract/0x57913124387a4498c984c014d6e8cf587a839e4c) |
 | SaucerSwapV2Adapter | [0.0.11742755](https://hashscan.io/testnet/contract/0x17919333cf19324eba9cf921e3689d0776e24823) |
 | ProofPayEscrow | [0.0.11742751](https://hashscan.io/testnet/contract/0x91e99ab2256671e902c9a60118a2a08fede1c632) |
-| LeashAccount (agent: pay and request only) | [0.0.11742757](https://hashscan.io/testnet/contract/0x8e897d88ec5fc64335bb8a4950c98b22a75b6444) |
 | HCS decision topic | [0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) |
 
-The cap is 0.1 WHBAR a day ([setDailyCap](https://hashscan.io/testnet/transaction/0xf472ce8c76d6e394f1602d5497d3cc31f2808c85f11d5527bd03c72f234cb5ee)).
+The cap is 0.1 WHBAR a day ([setDailyCap](https://hashscan.io/testnet/transaction/0x8a545add5d48b7a821ccebbcde55f1c14819c047a66004f2cf26a8326906e5bc)),
+and the owner is the only escrow verifier ([setVerifier](https://hashscan.io/testnet/transaction/0xee3d28d522cdf38db47be5e2af282635e4fcb9cda9f051ccd8fc075fc9a6a255)).
 The payee is ERC-8004 agent 329 ([register](https://hashscan.io/testnet/transaction/0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b)).
+The full run, HCS sequence 8 to 17 with every transaction (allowed, declined, refused over the cap, pending, approved,
+then the agent key's three red-team tries refused on chain as `VerifierNotAllowed`, `BadDeadline` and `TaskPending`),
+is in [`hedera/README.md`](hedera/README.md). The first deployment, 0.0.11742756, predates the fixes and is kept under
+`superseded` in `deployments/hedera.json`.
 Details are in `deployments/hedera.json`.
 
 ## What happened on chain
@@ -196,7 +201,8 @@ scripts print addresses only.
   prepared payload can be used only once.
 - **From the team's red-team round:** owner-allowed verifiers, a deadline capped at `MAX_TTL`, and a pending
   request's task id held against reuse. These are fixed in the policy source with tests (`LeashPolicyRedTeam.t.sol`).
-  The addresses above are the deployment from before the fix until the redeploy lands in `deployments/`.
+  Hedera runs the fixed policy, and the agent key's three tries were refused on chain (HCS sequence 13, 14 and 16).
+  The Sepolia addresses above predate the fix until its redeploy lands in `deployments/`.
 - **Known limits:** testnet only. The Sepolia pool is thin, so `maxIn` slippage bounds are wide. The cap is per token,
   not in USD.
 
