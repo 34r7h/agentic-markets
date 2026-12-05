@@ -191,5 +191,5 @@ instead of paying.
 | Dec 5 09:00 | Spec agreed in the room. |
 | Dec 5 18:00 | LeashPolicy live and verified on Sepolia; two agents spawned with full records; miniapp reading them. |
 | Dec 6 04:00 | Every section 3 beat run on Sepolia with tx links; Hedera deployment and the first HCS messages. |
-| Dec 6 10:00 | README and FEEDBACK done; video recorded. |
+| Dec 6 10:00 | README done; video recorded. |
 | Dec 6 15:00 | Entry submitted. Closes 17:00. |
