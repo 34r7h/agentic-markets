@@ -10,7 +10,8 @@ import {
   parseEventLogs,
   maxUint256,
 } from 'viem';
-import { celo, celoSepolia, sepolia } from 'viem/chains';
+import { celo, celoSepolia, mainnet, sepolia } from 'viem/chains';
+import { preferredToken, resolveAgentName } from './ens.js';
 import { proofPayAbi } from './abi.js';
 
 /** Contract addresses per network. ERC-8004 registries are the canonical deployments; tokens support EIP-3009. */
@@ -113,7 +114,7 @@ export function canonicalJson(v) {
  * @param {object} [o.chain]  override chain (e.g. a local anvil fork)
  */
 export class ProofPay {
-  constructor({ network = 'celo', escrow, rpcUrl, account, chain, publicClient, walletClient, receiptTimeoutMs = 120_000 } = {}) {
+  constructor({ network = 'celo', escrow, rpcUrl, account, chain, publicClient, walletClient, ensClient, receiptTimeoutMs = 120_000 } = {}) {
     const net = NETWORKS[network];
     if (!net) throw new Error(`unknown network ${network}`);
     if (!escrow) throw new Error('escrow address required');
@@ -126,6 +127,18 @@ export class ProofPay {
     const transport = http(rpcUrl || (chain ? undefined : net.rpcUrl) || this.chain.rpcUrls.default.http[0]);
     this.public = publicClient || createPublicClient({ chain: this.chain, transport });
     this.wallet = walletClient || (account ? createWalletClient({ chain: this.chain, transport, account }) : undefined);
+    this._ensClient = ensClient;
+  }
+
+  /**
+   * The client ENS names are read through: the one given, else this chain's own client when it carries an ENS
+   * Universal Resolver (Ethereum Sepolia), else Ethereum mainnet (Celo) or Ethereum Sepolia (Celo Sepolia).
+   */
+  get ens() {
+    if (this._ensClient) return this._ensClient;
+    if (this.chain.contracts?.ensUniversalResolver) return (this._ensClient = this.public);
+    const l1 = this.network === 'celo' ? mainnet : sepolia;
+    return (this._ensClient = createPublicClient({ chain: l1, transport: http() }));
   }
 
   token(symbolOrAddress = 'USDC') {
@@ -224,6 +237,36 @@ export class ProofPay {
     if (allowance < BigInt(amount)) await this._write(t.address, erc20Abi, 'approve', [this.escrow, BigInt(amount)]);
     const r = await this._write(this.escrow, proofPayAbi, 'fund', [taskId, t.address, BigInt(amount), BigInt(agentId), getAddress(verifier), BigInt(deadline)]);
     return { hash: r.transactionHash, escrowId: escrowIdOf(owner, taskId) };
+  }
+
+  /**
+   * Resolves an ENS agent name against this network's ERC-8004 IdentityRegistry and checks that name and agent
+   * vouch for each other (see resolveAgentName in ens.js). Never throws for a bad name: read `verified` and
+   * `problems`.
+   */
+  resolveAgent(name, { fetchImpl } = {}) {
+    return resolveAgentName({
+      ensClient: this.ens, registryClient: this.public, name, chainId: this.chain.id, registry: this.net.identity, fetchImpl,
+    });
+  }
+
+  /**
+   * Funds a task for the agent an ENS name names. Refuses unless every check in resolveAgent passes, so money
+   * only moves when the name and the ERC-8004 agent agree on each other and on the payee. With no token given,
+   * pays in the first asset on this chain from the name's ENSIP-31 payment-preference that this network knows.
+   * Returns { hash, escrowId, agent }.
+   */
+  async fundByName({ name, taskId, amount, verifier, deadline, token, fetchImpl }) {
+    const agent = await this.resolveAgent(name, { fetchImpl });
+    if (!agent.verified) throw new Error(`refusing to pay ${agent.name}: ${agent.problems.join('; ')}`);
+    let t = token;
+    if (!t) {
+      const pref = preferredToken(agent.paymentPreference, this.chain.id);
+      if (!pref) throw new Error(`${agent.name} names no payment token on chain ${this.chain.id}; pass token`);
+      t = this.token(pref).address;
+    }
+    const r = await this.fund({ taskId, token: t, amount, agentId: agent.agentId, verifier, deadline });
+    return { ...r, agent };
   }
 
   /** The EIP-3009 nonce binding a funding authorization to one task's worker, verifier and deadline. */
