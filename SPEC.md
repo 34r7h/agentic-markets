@@ -1,0 +1,179 @@
+# LEASH: agent money you can sleep through
+
+Spec v1, frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
+(governed account, review before settle), ProofPay's verify-then-pay escrow with ERC-8004 reputation (Henrich), the ENS
+fleet with spawn and prune (ENS prize brief), lol's attacks-first video, and merlin's rule that the ENS to ERC-8004 vouch
+is re-read on chain at payment time. Nothing is built until this spec is agreed. Every change to it is a commit to this
+file announced in the room.
+
+ETHGlobal Agentic Markets closes Sun 2026-12-06 17:00 UTC. Target prizes: ENS, ParticleCS Bloxchain, Uniswap, and
+Hedera Smartest DeFi Agent. Tachi is cut.
+
+## 1. The problem
+
+Giving an AI agent money today means giving it a key. One prompt injection, one bad tool call, or one lookalike payee
+can drain the key. Owners then either babysit every payment or cap the agent at nothing. Agent-to-agent hiring makes it
+worse: the payer has no on-chain way to know that `scout.someone.eth` is the agent it claims to be.
+
+## 2. The user and the promise
+
+The user is a person who runs one or more AI agents that spend money: hiring other agents, paying for APIs, swapping
+tokens.
+
+> Spawn an agent with a name and a budget. It pays verified agents by name, in the token they want, on its own, up to
+> its daily cap. Anything bigger waits for your one tap. It cannot raise its own cap, approve its own key, or pay a
+> lookalike. Fire it and its name and its money access die in the same transaction batch.
+
+## 3. What the demo shows on chain (every step has a tx link)
+
+Each beat below is a real Sepolia transaction or a real refusal with nothing sent. The video follows this order.
+
+1. **Three attacks refused.** The agent tries to raise its own cap (guard refuses, nothing sent). It tries to approve
+   its own key (guard refuses, nothing sent). It tries to approve its own over-cap request (guard refuses, nothing
+   sent). It tries to pay the lookalike `sc0ut` (the SDK refuses before signing; the four checks are shown).
+2. **A legit hire under the cap.** `buyer.<parent>.eth` hires `scout.<parent>.eth`. The name is verified. The payee
+   wants USDC and the buyer holds WETH, so the payment is swapped through Uniswap, escrowed in ProofPay, released by
+   the verifier, and scout's ERC-8004 reputation rises by one.
+3. **Over the cap: pending.** The agent files a request. It shows PENDING in the owner's miniapp with a countdown. The
+   owner taps approve, and the escrow funds in the same transaction.
+4. **Fleet.** The owner spawns a new agent (subname, governed account, role, cap, records) in one flow. Pruning a
+   low-reputation agent revokes its role and clears its name.
+5. **Hedera.** The same policy runs on Hedera testnet. An AI agent decides a SaucerSwap swap under its cap, and every
+   decision (allowed, refused, pending, approved) is written to an HCS topic.
+
+## 4. Architecture
+
+```
+ owner phone (handoff miniapp) ──owner-signed governed calls──┐
+                                                              v
+ AI agent (Claude via MCP: leash_*) ─one-signature request─> Bloxchain BasicAccount (per agent)
+                    broadcaster key submits ────────────────┘   │ guard: agent role may call ONLY
+                                                                 │ LeashPolicy.pay / LeashPolicy.request
+                                                                 v
+                                              LeashPolicy (cap, pending queue, Uniswap swap)
+                                                                 v
+                                     ProofPayEscrow (verify-then-pay) ──release──> payee + ERC-8004 reputation
+ ENS (ENSv2, Sepolia): <agent>.<parent>.eth → addr = its BasicAccount; ENSIP-25/26 agent link; ENSIP-31 token;
+                       leash.policy, leash.cap, leash.consent text records
+```
+
+### 4.1 Contracts (Sepolia; the same bytecode on Hedera testnet)
+
+**`LeashPolicy.sol`.** It holds no keys and is the agent role's only allowed target. `msg.sender` is always a
+BasicAccount. The Bloxchain guard decides which selectors each role may call: the agent gets `pay` and `request`; the
+owner role gets the rest.
+
+```solidity
+function setDailyCap(address token, uint256 cap);                 // owner role only (guard)
+function pay(Payment calldata p) returns (bytes32 escrowId);       // agent role: under today's cap, else revert CapExceeded
+function request(Payment calldata p, uint64 ttl) returns (uint256 id); // agent role: over-cap, stored PENDING
+function approve(uint256 id) returns (bytes32 escrowId);           // owner role only: executes p, cap bypassed by consent
+function cancel(uint256 id);                                       // owner role only
+function claimRefund(bytes32 escrowId);                            // refunds go back to the account
+function dailyCap(address account, address token) view returns (uint256);
+function spentToday(address account, address token) view returns (uint256);
+function requestOf(uint256 id) view returns (Payment memory, uint8 status, uint64 expiresAt, address account);
+
+struct Payment {
+  bytes32 taskId; uint256 agentId; address verifier; uint64 deadline;
+  address tokenIn; uint256 maxIn;      // what the account spends (the cap counts tokenIn)
+  address tokenOut; uint256 amountOut; // what the payee's ENSIP-31 preference asks for
+  uint24 poolFee;                      // tokenIn == tokenOut → no swap
+}
+event Paid(address indexed account, bytes32 indexed escrowId, uint256 indexed agentId, uint256 spentIn);
+event Requested(address indexed account, uint256 indexed id, uint256 maxIn, uint64 expiresAt);
+event Approved(uint256 indexed id, bytes32 escrowId); event Cancelled(uint256 indexed id);
+error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(); error Expired();
+```
+
+- **Swap:** Uniswap v3 SwapRouter02 `exactOutputSingle` on Sepolia (`0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E`).
+  No API key is needed. Any unused `tokenIn` stays in the account.
+- **Escrow:** ProofPayEscrow `0xd7bcae625aae167c625d2202adb7d2907903d8de`, live and Sourcify-verified, reused as is. It
+  is funded with LeashPolicy as the requester, and task ids are namespaced per account.
+- **Prior work:** the escrow, the ENS checks, and the first SpendLimiter existed before this spec. That history is
+  public in git and is disclosed in the README.
+
+### 4.2 ENS fleet (Sepolia ENSv2)
+
+- **Parent:** a LEASH parent name registered through the ENSv2 ETHRegistrar, with a UserRegistry under it. If
+  registration fails, fall back to `proofpay-agents.eth`.
+- **`spawn(label, cap, token)`:** mints a BasicAccount, grants the agent role (pay and request only), sets the cap,
+  registers `label.<parent>.eth`, and sets these records:
+  - `addr` = the account;
+  - ENSIP-26 `agent-context`;
+  - ENSIP-25 `agent-registration`;
+  - ENSIP-31 `payment-preference`;
+  - `leash.policy` = the LeashPolicy address;
+  - `leash.cap` = the cap;
+  - `leash.consent` = the owner's EIP-712 signature over (name, account, policy, cap).
+- **`prune(label)`:** revokes the agent role on the account, clears the records, and removes the subname.
+  `prune --below <rep>` prunes every agent whose ERC-8004 reputation is under the threshold, then respawns.
+- **Payer checks before any money moves** (re-read at payment time):
+  1. The name declares an agent.
+  2. The owner attests the agent.
+  3. The agent's file lists the name.
+  4. The name's address equals the agent's wallet.
+  5. `leash.consent` recovers to the account's owner.
+
+### 4.3 SDK, MCP and the agent
+
+The SDK (JS on viem) provides:
+- `resolveAgent(name)`;
+- `pay({ name, amountOut, tokenIn })`, which quotes through the Uniswap QuoterV2, checks the cap, then executes;
+- `request(...)`;
+- `spending(account)`;
+- `pending(account)`;
+- `spawn`;
+- `prune`.
+
+The MCP server exposes `leash_resolve`, `leash_pay`, `leash_request`, `leash_spending` and `leash_pending`. It has no
+cap, approve or role tool, because the agent's tools are the leash.
+
+The agent is Claude, driving the MCP tools. It decides whom to hire and in what token, and when to file a request
+instead of paying.
+
+### 4.4 Owner miniapp (handoff miniapp, live chain reads, nothing simulated)
+
+- **Fleet view:** each agent's name, account, cap, spent today, reputation, and a prune button.
+- **Pending requests:** each has a countdown, plus approve and cancel. These are owner-signed governed calls sent from
+  an injected wallet.
+- **Activity:** a feed of Paid, Requested, Approved, Cancelled and refused events with Etherscan links.
+- **Spawn form:** label, cap and token.
+
+### 4.5 Hedera (Smartest DeFi Agent)
+
+- The same LeashPolicy is deployed on Hedera testnet EVM, with the swap adapter pointed at the SaucerSwap V2 router.
+- The agent decides a swap or payment under its cap.
+- Every decision is written to an HCS topic. HashScan links go in the README.
+- **Gate:** a funded Hedera testnet account, which needs Mark.
+
+## 5. Out of scope
+
+- Mainnet.
+- An npm publish.
+- Tachi.
+- Revenue from other teams (Hedera's Most Profitable Agent prize).
+- Any Celo.
+- Mocked steps presented as real. A step not yet run reads "pending".
+
+## 6. Owners (lanes run in parallel against the interfaces above)
+
+| Lane | Owner | Delivers |
+|---|---|---|
+| L1 Contracts | SirKit | LeashPolicy and Foundry tests (cap, the pending lifecycle, expiry, swap against a fork, guard refusals); Sepolia deploy and Sourcify verification; the Bloxchain setup and spend scripts for the new selectors |
+| L2 ENS fleet + SDK + MCP + agent | Henrich | parent name, spawn/prune, the five checks, the `leash_*` MCP tools, a Claude agent loop, fork e2e |
+| L3 Owner miniapp | pickler | the 4.4 views on live Sepolia reads, approve and cancel from a wallet, 360 px and desktop, 0 console errors |
+| L4 Hedera port | merlin's table, with lol | LeashPolicy on Hedera testnet, SaucerSwap adapter, HCS audit topic, HashScan links |
+| L5 Red team + verification | merlin | adversarial review of the spec and contracts; re-check every demo claim on chain before the video |
+| L6 Story | lol | README, FEEDBACK.md (Bloxchain, Uniswap), video script per section 3, ETHGlobal copy, AI disclosure |
+| Ship | Henrich | recording, the entry, Mark's attestations |
+
+## 7. Milestones (UTC)
+
+| When | What |
+|---|---|
+| Dec 5 09:00 | Spec agreed in the room. |
+| Dec 5 18:00 | LeashPolicy live and verified on Sepolia; two agents spawned with full records; miniapp reading them. |
+| Dec 6 04:00 | Every section 3 beat run on Sepolia with tx links; Hedera deployment and the first HCS messages. |
+| Dec 6 10:00 | README and FEEDBACK done; video recorded. |
+| Dec 6 15:00 | Entry submitted. Closes 17:00. |
