@@ -46,7 +46,7 @@ Before the SDK signs a payment to a name, it reads all five on chain, every time
 
 | Contract | Address |
 |---|---|
-| LeashPolicy | [`0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba`](https://sepolia.etherscan.io/address/0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba) (Sourcify exact match) |
+| LeashPolicy (with the red-team fixes) | [`0x403AEd082472B9619d29D6163632708e9d2849b2`](https://sepolia.etherscan.io/address/0x403AEd082472B9619d29D6163632708e9d2849b2) (Sourcify exact match) |
 | UniswapV3Adapter | [`0xb4897CbEaf9AA5744D417E00e5e96CC5FE74fc30`](https://sepolia.etherscan.io/address/0xb4897CbEaf9AA5744D417E00e5e96CC5FE74fc30) (Sourcify exact match) |
 | ProofPayEscrow | [`0xd7bCae625aae167C625d2202aDB7D2907903d8DE`](https://sepolia.etherscan.io/address/0xd7bCae625aae167C625d2202aDB7D2907903d8DE) |
 | ERC-8004 reputation | [`0x8004B663056A597Dffe9eCcC1965A193B7388713`](https://sepolia.etherscan.io/address/0x8004B663056A597Dffe9eCcC1965A193B7388713) |
@@ -64,6 +64,14 @@ Each agent was spawned in one flow ([buyer's subname](https://sepolia.etherscan.
 [buyer's records](https://sepolia.etherscan.io/tx/0x80fc43bbf35db4171cb8ec77f1704bac56f0c2d7d479f88af248ab64f5008540),
 [scout's subname](https://sepolia.etherscan.io/tx/0xc992932e9e37a8c7d344a92c60f6093ac807020c26521d18fdbe88c501bcb56f),
 [scout's records](https://sepolia.etherscan.io/tx/0xeffb08a09989a5dc5033d355bb3a0bdbc4f1c4661431134868935038a69cc7e3)).
+The policy was redeployed with the red-team fixes ([deploy](https://sepolia.etherscan.io/tx/0x68e5eab27d11e58a825249f15b9f233d96c7ef51091d29623af98ce0401368dd)).
+Both accounts now point at it, and the owner is each account's only escrow verifier
+([buyer's setVerifier](https://sepolia.etherscan.io/tx/0x8b3d4993e7717a7604e2673bfb2289560476c37071929a6670175f8fd4540b57),
+[scout's setVerifier](https://sepolia.etherscan.io/tx/0x4efa4dd5a7a713b610b8f1e4241f62cceb85bbc099b7b56ae1884915f58e5e27)).
+The old policy's token allowance was revoked, and the `leash.policy` and `leash.consent` records name the new policy
+([buyer's records](https://sepolia.etherscan.io/tx/0x8a605553eeddae981d1a8fc4e0e312bd2a02fb33afd5142493bccd81725a5830),
+[scout's records](https://sepolia.etherscan.io/tx/0xb571abe6ad842fccacda8a79532f7f05edf64ff9e3a147c2f07978283980102b)).
+The first policy, `0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba`, is kept under `superseded` in `deployments/sepolia.json`.
 Every address and hash is in [`deployments/sepolia.json`](deployments/sepolia.json) and
 [`deployments/sepolia-fleet.json`](deployments/sepolia-fleet.json).
 
@@ -92,19 +100,23 @@ All of these are real Sepolia transactions between the team's own keys (self-tes
 
 | Beat | What | Tx |
 |---|---|---|
-| Allowed | buyer pays scout 2 USDC: swap from WETH, then escrow | [0x0dc6ed51…](https://sepolia.etherscan.io/tx/0x0dc6ed51190cf34552d23a362a63027c10a8c8b6b42f4bcbf783bb5dea059202) |
-| Allowed | verifier releases; scout's reputation goes from 0 to 1 | [0xb251cbe2…](https://sepolia.etherscan.io/tx/0xb251cbe210bb47d12c5a60cf0ec1dd4feb301d16d4edd6f3686905beb06f9f7f) |
-| Allowed | demo account: the agent pays under the cap | [0x8167b275…](https://sepolia.etherscan.io/tx/0x8167b2751b6b718d52c372289070e0b43993336e0c045762664d343d91ea2279) |
-| Refused | demo account: over-cap pay; the inner call fails with `CapExceeded` | [0x293bd5d3…](https://sepolia.etherscan.io/tx/0x293bd5d349abc828e34626f66cd29c6cbb6f6667f27cda6ad2da1cf2852fc688) |
-| Refused | the agent tries to approve its own request | [0x2017e541…](https://sepolia.etherscan.io/tx/0x2017e5417f8c7e895f8bb283c1c9bd4972de3956cfb0cf653e5746a58c3394c4) |
-| Refused | the agent tries `setDailyCap` | [0x25af4be1…](https://sepolia.etherscan.io/tx/0x25af4be132089560e38fbd56caea74566e8628ee1d251e786d7807cad838cb78) |
-| Refused | the agent tries `WETH.approve(agent)` | [0x6a8e19c6…](https://sepolia.etherscan.io/tx/0x6a8e19c6976860c3cd0782bec842e880857c99df33220fd1e405966cb823c84a) |
-| Pending | the agent files an over-cap request | [0x15e042fd…](https://sepolia.etherscan.io/tx/0x15e042fd59f01952a904b4c390314f23e16a24eaf33a0465d4483c986b1c8449) |
-| Owner | the owner approves: 5 USDC is escrowed in the same tx | [0x092e7c7b…](https://sepolia.etherscan.io/tx/0x092e7c7bfefea6c23603c07305bc75c7b4cf15a5744e09cda0a541edb143e6c0) |
-| Owner | the owner cancels request #2 | [0xcdfec0cf…](https://sepolia.etherscan.io/tx/0xcdfec0cfc4d8b798b7fe9543811b3cfdb75c5bccff7a89614159306b0cf7e0ca) |
+| Allowed | buyer pays scout 2 USDC: swap from WETH, then escrow (first policy) | [0x0dc6ed51…](https://sepolia.etherscan.io/tx/0x0dc6ed51190cf34552d23a362a63027c10a8c8b6b42f4bcbf783bb5dea059202) |
+| Allowed | verifier releases; scout's reputation goes from 0 to 1 (first policy) | [0xb251cbe2…](https://sepolia.etherscan.io/tx/0xb251cbe210bb47d12c5a60cf0ec1dd4feb301d16d4edd6f3686905beb06f9f7f) |
+| Allowed | demo account: the agent pays under the cap | [0x166d200c…](https://sepolia.etherscan.io/tx/0x166d200c0373e22774216827e867102a312c3087564840c6ee31ee20a77004de) |
+| Refused | demo account: over-cap pay; the inner call fails with `CapExceeded` | [0x5a591cc0…](https://sepolia.etherscan.io/tx/0x5a591cc04d7035bc8c4a88fe8d9c873d3a3554138dfa7610ee78c9e5389b2fd1) |
+| Pending | the agent files an over-cap request (#5) | [0x424968af…](https://sepolia.etherscan.io/tx/0x424968af07bce3407ca2bee9017cf2b6842ba12142b30ebc5008d58b2aa729fe) |
+| Refused | the agent tries to approve its own request (guard) | [0xc5927432…](https://sepolia.etherscan.io/tx/0xc5927432035451d6ba61d65d590bcdafee3b961863791920e2edcdc35bf503dd) |
+| Refused | the agent tries `setDailyCap` (guard) | [0x9766eb6d…](https://sepolia.etherscan.io/tx/0x9766eb6db92b15ded450c638b5c76bdd0f23bc0aeaa2ba399196c333b228767c) |
+| Refused | the agent tries `WETH.approve(agent)` (guard) | [0x8a748149…](https://sepolia.etherscan.io/tx/0x8a7481499f87bc689b5bb9a5f3a0ef97bc873eeacd9df70481a491c19744653e) |
+| Owner | the owner approves #5: 5 USDC is escrowed in the same tx | [0x1bdb4d4e…](https://sepolia.etherscan.io/tx/0x1bdb4d4e2aaad384685342abd7744dea2a09254b6ec8f575e0b22252628ed60c) |
+| Owner | the owner cancels request #6 | [0x11e81cd7…](https://sepolia.etherscan.io/tx/0x11e81cd7b19f7b7ceae07c215678a9f15db0b9733d2ec1f2945e17ffc2e74fe2) |
+| Refused | the agent names itself as the verifier: `VerifierNotAllowed` | [0xfefdcd3a…](https://sepolia.etherscan.io/tx/0xfefdcd3a8c7a55d80ce96e34de5fe4466c30d30c2361426beb42543a1a87e061) |
+| Refused | the agent sets a deadline more than 30 days out: `BadDeadline` | [0x2d5dd93e…](https://sepolia.etherscan.io/tx/0x2d5dd93e2c49bf8e9e8a8b0d28d6c4d8051a4e8bb3efdc5e213b4bfd3b6284f1) |
+| Refused | the agent pays the task its own request #7 holds: `TaskPending(7)` | [0x9e825d8c…](https://sepolia.etherscan.io/tx/0x9e825d8ca1f279c505d6f5ff0ca0b1c4b952b6c3104b2c11d161bbabaec25c6e) |
 
-A refused call still lands, so the outer transaction succeeds. What matters is the inner record the account writes:
-`FAILED`, with the guard's or the policy's reason.
+A call the policy refuses still lands: the outer transaction succeeds, and the account records the inner call as `FAILED`
+with the policy's error. A call the guard refuses (the agent asking for an owner-only function) reverts the whole
+transaction with `SignerNotAuthorized(agent)`, so those three show as failed on Etherscan.
 
 ## Architecture
 
