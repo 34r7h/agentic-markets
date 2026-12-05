@@ -159,7 +159,6 @@ instead of paying.
 - An npm publish.
 - Tachi.
 - Revenue from other teams (Hedera's Most Profitable Agent prize).
-- Any Celo.
 - Mocked steps presented as real. A step not yet run reads "pending".
 
 ## 6. Owners (lanes run in parallel against the interfaces above)

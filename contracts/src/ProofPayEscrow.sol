@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// ERC-8004 IdentityRegistry (Celo mainnet 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432).
+/// ERC-8004 IdentityRegistry (Ethereum Sepolia 0x8004A818BFB912233c491871b3d84c89A494BD9e).
 interface IIdentityRegistry {
     function ownerOf(uint256 agentId) external view returns (address);
     function getAgentWallet(uint256 agentId) external view returns (address);
 }
 
-/// ERC-8004 ReputationRegistry (Celo mainnet 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63).
+/// ERC-8004 ReputationRegistry (Ethereum Sepolia 0x8004B663056A597Dffe9eCcC1965A193B7388713).
 interface IReputationRegistry {
     function giveFeedback(
         uint256 agentId,
@@ -26,7 +26,7 @@ interface IERC20 {
     function transferFrom(address from, address to, uint256 value) external returns (bool);
 }
 
-/// EIP-3009 (USDC on Celo supports it: EIP-712 domain name "USDC", version "2").
+/// EIP-3009 (Circle's USDC supports it: EIP-712 domain name "USDC", version "2").
 interface IERC3009 {
     function receiveWithAuthorization(
         address from,
@@ -46,7 +46,7 @@ interface IERC1271 {
 }
 
 /// @title ProofPayEscrow
-/// @notice Verify-then-pay for agent work on Celo. A requester locks a stablecoin payment for one task,
+/// @notice Verify-then-pay for agent work on Ethereum Sepolia. A requester locks a stablecoin payment for one task,
 ///         naming the worker by its ERC-8004 agentId and naming a verifier. The money moves only when the
 ///         verifier's EIP-712 signature over the task's result hash is presented; it then goes to the agent's
 ///         registered wallet and the escrow records ERC-8004 reputation feedback for the agent. Every feedback
@@ -74,7 +74,7 @@ contract ProofPayEscrow {
     string public constant FEEDBACK_TAG = "proofpay";
     /// Gas reserved for the reputation write. A release that cannot afford it reverts, so a relayer cannot starve the
     /// feedback while still moving the money. Set per deployment because gas schedules differ by chain and fork: a
-    /// cold giveFeedback measured 196,468 gas on Celo but 837,602 on Ethereum Sepolia (2026-12-05).
+    /// cold giveFeedback measured 837,602 gas on Ethereum Sepolia (2026-12-05); the live escrow reserves 1,200,000.
     uint256 public immutable FEEDBACK_GAS;
 
     bytes32 private constant DOMAIN_TYPEHASH =
