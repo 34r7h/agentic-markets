@@ -2,6 +2,7 @@
 // --below prunes every live agent whose ERC-8004 reputation (from the escrow) averages under the threshold; agents
 // with no feedback yet are kept. --respawn spawns a fresh agent in each pruned agent's place (<label>-2, -3, ...).
 import { parseArgs } from 'node:util';
+import { formatUnits } from 'viem';
 import { fleetState, prune, reputationOf, spawn } from '../src/fleet.js';
 
 const { values: o, positionals: [label] } = parseArgs({
@@ -31,7 +32,8 @@ for (const l of targets) {
     const base = l.replace(/-\d+$/, '');
     let n = 2;
     while (fleetState().agents?.[`${base}-${n}`]) n++;
-    const s = await spawn({ label: `${base}-${n}`, cap: Number(before.cap) / 10 ** before.decimals, token: before.token });
+    // the cap in whole units as an exact decimal string (a float loses base units: 0.1 WETH is not 1e17/1e18 in floats)
+    const s = await spawn({ label: `${base}-${n}`, cap: formatUnits(BigInt(before.cap), before.decimals), token: before.token });
     console.log(JSON.stringify({ respawned: `${base}-${n}`, verified: s.checks?.verified, pending: s.pending }, big, 2));
   }
 }

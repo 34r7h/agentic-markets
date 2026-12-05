@@ -101,19 +101,21 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     log('funded agent key', agentKey.address);
   }
 
-  // 1. the account (blox/, L1)
+  // 1. the account (blox/, L1). An existing account goes through setup too (idempotent, chain read first): a pruned
+  //    label's account had its agent role removed, and re-spawning it must grant the role again.
   if (account) a.account = getAddress(account);
-  if (!a.account) {
-    const blox = await bloxModule();
-    if (!blox?.setupLeashAccount) {
-      save();
-      return { entry: a, pending: 'account: blox/leash-account.mjs (setupLeashAccount) is not on disk yet; pass --account' };
-    }
-    const r = await blox.setupLeashAccount({ agent: agentKey.address, cap: capUnits, token: tokenAddr, stateKey: label });
-    a.account = getAddress(r.account);
-    a.accountTxs = r.txs;
+  const blox = await bloxModule();
+  if (!a.account && !blox?.setupLeashAccount) {
     save();
+    return { entry: a, pending: 'account: blox/leash-account.mjs (setupLeashAccount) is not on disk yet; pass --account' };
   }
+  if (blox?.setupLeashAccount) {
+    const r = await blox.setupLeashAccount({ agent: agentKey.address, cap: capUnits, token: tokenAddr, stateKey: label, account: a.account });
+    if (a.account && getAddress(r.account) !== a.account) throw new Error(`blox state for ${label} holds ${r.account}, not ${a.account}`);
+    a.account = getAddress(r.account);
+    if (Object.keys(r.txs).length) a.accountTxs = r.txs;
+    save();
+  } else log('NOTE: blox/leash-account.mjs is not on disk; the agent role on', a.account, 'is not checked');
   const owner = getAddress(await pub.readContract({ address: a.account, abi: accountOwnerAbi, functionName: 'owner' }));
   if (owner !== accountOwner.address) throw new Error(`account ${a.account} is owned by ${owner}, not blox-owner.key`);
 
@@ -177,7 +179,8 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     log('records written', rc.transactionHash);
   }
   Object.assign(a, { token: tokenAddr, cap: capUnits.toString(), decimals, policy, spawnedAt: a.spawnedAt || new Date().toISOString() });
-  delete a.prunedAt;
+  // a re-spawn: the role is granted again above, so the next prune must revoke it again
+  delete a.prunedAt; delete a.roleRevokedTx;
   save();
 
   const checks = await until(async () => {
@@ -205,9 +208,13 @@ export async function prune({ label, log = console.log }) {
   if (a.account && a.agentKey && !a.roleRevokedTx) {
     const blox = await bloxModule();
     if (blox?.revokeAgent) {
+      // revokeAgent answers { removedRole, tx }: record the tx only when a role was found and removed
       const r = await blox.revokeAgent(a.account, a.agentKey);
-      a.roleRevokedTx = r?.hash || r?.txs || true;
-      log('agent role revoked on', a.account);
+      if (r.tx) {
+        a.roleRevokedTx = r.tx;
+        log('agent role', r.removedRole, 'revoked on', a.account, r.tx);
+      } else log('no role on', a.account, 'holds', a.agentKey, '(already revoked)');
+      saveFleet(fleet);
     } else log('PENDING: blox/leash-account.mjs revokeAgent is not on disk; the agent role on', a.account, 'is still granted');
   }
   const rc = await send(nameOwner, {
