@@ -29,10 +29,11 @@ const registryAbi = parseAbi([
 ]);
 const accountOwnerAbi = parseAbi(['function owner() view returns (address)']);
 
-const bit = (n) => 1n << BigInt(n);
-const withAdmin = (n) => bit(n) | bit(n + 128);
-// What each agent holds on its own subname: SET_SUBREGISTRY, SET_RESOLVER (with admin) and CAN_TRANSFER.
-const AGENT_NAME_ROLES = withAdmin(20) | withAdmin(24) | bit(28 + 128);
+// What each agent key holds on its own subname: nothing. After the mint the agent key never touches its name (the
+// parent's owner writes the records through its resolver and unregisters on prune, from its root roles), and any role
+// here (SET_RESOLVER, SET_SUBREGISTRY, CAN_TRANSFER) would let a leaked agent key repoint or move the name.
+// scripts/lock-names.mjs strips the roles names spawned before this from their agent keys.
+export const AGENT_NAME_ROLES = 0n;
 
 export function deployments() {
   const d = readJson(DEPLOYMENTS);
