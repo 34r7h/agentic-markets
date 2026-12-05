@@ -70,6 +70,80 @@
         },
         "dailyCapWeth": "0.0002",
         "accountWeth": "0.002"
+      },
+      "demo": {
+        "stateKey": "demo",
+        "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+        "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+        "escrow": "0xd7bCae625aae167C625d2202aDB7D2907903d8DE",
+        "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+        "startedAt": "2026-12-05T08:23:34.187Z",
+        "pay": {
+          "tx": "0x8167b2751b6b718d52c372289070e0b43993336e0c045762664d343d91ea2279",
+          "inner": [
+            "COMPLETED"
+          ],
+          "escrowId": "0xeed6ee2ac9560c2b8f52a02ccb49ce8b473f8a61296b71f5738ab58f519669ef",
+          "escrowStatus": "Funded",
+          "usdcEscrowed": "1.0",
+          "agentId": "11659",
+          "wethSpent": "0.000021383534163072",
+          "spentToday": "0.000021383534163072"
+        },
+        "payOverCap": {
+          "refused": true,
+          "tx": "0x293bd5d349abc828e34626f66cd29c6cbb6f6667f27cda6ad2da1cf2852fc688",
+          "receiptStatus": "success",
+          "inner": [
+            "FAILED"
+          ],
+          "reason": "landed, inner FAILED: LeashPolicy CapExceeded (0x0cf95ce5)",
+          "spentTodayAfter": "0.000021383534163072"
+        },
+        "request": {
+          "tx": "0x15e042fd59f01952a904b4c390314f23e16a24eaf33a0465d4483c986b1c8449",
+          "id": "1",
+          "status": "PENDING",
+          "maxInWeth": "0.0005",
+          "usdcOut": "5.0"
+        },
+        "agentApprove": {
+          "refused": true,
+          "tx": "0x2017e5417f8c7e895f8bb283c1c9bd4972de3956cfb0cf653e5746a58c3394c4",
+          "receiptStatus": "reverted",
+          "statusAfter": "PENDING",
+          "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        },
+        "agentSetDailyCap": {
+          "refused": true,
+          "tx": "0x25af4be132089560e38fbd56caea74566e8628ee1d251e786d7807cad838cb78",
+          "receiptStatus": "reverted",
+          "capAfter": "0.0002",
+          "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        },
+        "agentErc20Approve": {
+          "refused": true,
+          "tx": "0x6a8e19c6976860c3cd0782bec842e880857c99df33220fd1e405966cb823c84a",
+          "receiptStatus": "reverted",
+          "allowanceAfter": "0",
+          "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        },
+        "ownerApprove": {
+          "tx": "0x092e7c7bfefea6c23603c07305bc75c7b4cf15a5744e09cda0a541edb143e6c0",
+          "id": "1",
+          "status": "APPROVED",
+          "escrowId": "0x2a53a3a91733ab7295f76d46d69116b0a60f7138c45955af1a60448019e3f886",
+          "escrowStatus": "Funded",
+          "usdcEscrowed": "5.0",
+          "spentToday": "0.000128301574107824"
+        },
+        "cancel": {
+          "requestTx": "0x10f631e72f3895dafd3baf27e265c44dd5e4565ca63a5fa6709bac8e67bd39c4",
+          "cancelTx": "0xcdfec0cfc4d8b798b7fe9543811b3cfdb75c5bccff7a89614159306b0cf7e0ca",
+          "id": "2",
+          "status": "CANCELLED"
+        },
+        "finishedAt": "2026-12-05T08:24:52.995Z"
       }
     },
     "buyer": {
@@ -159,5 +233,5 @@
     }
   },
   "chainId": 11155111,
-  "updatedAt": "2026-12-05T08:19:38.918Z"
+  "updatedAt": "2026-12-05T08:25:32.255Z"
 }

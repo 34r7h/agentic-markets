@@ -93,7 +93,7 @@ export async function until(fn, label, tries = 30, ms = 2000) {
  */
 export async function governedCall({
   account, signer, broadcaster, handlerSelector, operationType, target, executionSelector, executionParams,
-  gasLimit = 0n, submit, outerGas = OUTER_GAS,
+  gasLimit = 0n, submit, outerGas = OUTER_GAS, simulationMode,
 }) {
   const signerWallet = walletFor(signer);
   const reader = new GuardController(publicClient, signerWallet, account, chain);
@@ -105,7 +105,7 @@ export async function governedCall({
     signer.address, target, 0n, gasLimit, operationType, executionSelector, executionParams, metaTxParams,
   );
   const signed = await new MetaTransactionSigner(publicClient, signerWallet, account, chain).signMetaTransactionWithWallet(unsigned);
-  const res = await submit(signed, { from: broadcaster.address, gas: outerGas });
+  const res = await submit(signed, { from: broadcaster.address, gas: outerGas, ...(simulationMode ? { simulationMode } : {}) });
   const receipt = await waitForTransactionAndAssertInner(publicClient, res.hash);
   const outcomes = readInnerOutcomes(receipt);
   if (!outcomes.some((o) => o.statusName === 'COMPLETED')) {
