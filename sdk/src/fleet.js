@@ -193,7 +193,7 @@ export async function prune({ label, log = console.log }) {
   if (a.account && a.agentKey && !a.roleRevokedTx) {
     const blox = await bloxModule();
     if (blox?.revokeAgent) {
-      const r = await blox.revokeAgent({ account: a.account, agent: a.agentKey, stateKey: label });
+      const r = await blox.revokeAgent(a.account, a.agentKey);
       a.roleRevokedTx = r?.hash || r?.txs || true;
       log('agent role revoked on', a.account);
     } else log('PENDING: blox/leash-account.mjs revokeAgent is not on disk; the agent role on', a.account, 'is still granted');
