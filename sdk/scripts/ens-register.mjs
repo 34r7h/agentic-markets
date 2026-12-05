@@ -4,6 +4,7 @@
 // Idempotent; state in ~/.config/proofpay-ethglobal/ens-state.json. The name owner's key is demo.key there.
 //
 //   node scripts/ens-register.mjs [label]        (default proofpay-agents)
+// Step 1b, ens-subnames.mjs, then registers each agent label in a UserRegistry under the name.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, createTestClient, createWalletClient, getAddress, http, parseAbi, parseUnits, publicActions } from 'viem';
+import { createPublicClient, createTestClient, createWalletClient, getAddress, http, labelhash, parseAbi, parseUnits, publicActions } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -20,10 +20,11 @@ const RUN = process.env.PROOFPAY_E2E === '1';
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 const RPC = `http://127.0.0.1:${PORT}`;
 const FORK = process.env.SEPOLIA_RPC || NETWORKS.sepolia.rpcUrl;
-const FORK_BLOCK = process.env.SEPOLIA_FORK_BLOCK || '12273820'; // after ens-setup wrote the records
+const FORK_BLOCK = process.env.SEPOLIA_FORK_BLOCK || '12273870'; // after ens-setup wrote the records and ens-subnames registered the names
 
 const PARENT_OWNER = '0xE30A19f737f97DA13745e45b94dC94b4081e6D3b'; // owner of proofpay-agents.eth and its resolver
 const RESOLVER = '0x37A06f89C8278544aa6b0b9E148c90Ce676A97F2';
+const SUBNAMES = '0x200E6E585fdAC0FE91b46Ee2F081867FA989ec79'; // ENSv2 UserRegistry under proofpay-agents.eth
 const SCOUT = 'scout.proofpay-agents.eth';
 const FORGE = 'forge.proofpay-agents.eth';
 const MOCK_USDC = getAddress(NETWORKS.sepolia.tokens.MockUSDC.address);
@@ -80,6 +81,10 @@ test('a live ENS agent name resolves and verifies both ways', { skip: !RUN }, as
   assert.equal(r.agentId, 11659n);
   assert.deepEqual(r.checks, { declared: true, ensip25: true, registrationFile: true, payee: true });
   assert.equal(r.paymentPreference[0].address, MOCK_USDC);
+  // A registered ENSv2 subname, not a wildcard record: the agent's own key holds the name token.
+  const reg = parseAbi(['function getTokenId(uint256) view returns (uint256)', 'function ownerOf(uint256) view returns (address)']);
+  const tokenId = await pub.readContract({ address: SUBNAMES, abi: reg, functionName: 'getTokenId', args: [BigInt(labelhash('scout'))] });
+  assert.equal(await pub.readContract({ address: SUBNAMES, abi: reg, functionName: 'ownerOf', args: [tokenId] }), r.payee);
 });
 
 test('fundByName pays the named agent in its preferred token, and release writes its reputation', { skip: !RUN }, async () => {
