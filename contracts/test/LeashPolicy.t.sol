@@ -57,6 +57,7 @@ contract LeashPolicyTest is Test {
             weth.approve(address(policy), type(uint256).max);
             policy.setDailyCap(address(usd), CAP);
             policy.setDailyCap(address(weth), CAP);
+            policy.setVerifier(verifier, true);
             vm.stopPrank();
         }
     }
