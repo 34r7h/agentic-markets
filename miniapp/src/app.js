@@ -47,7 +47,7 @@ function h(tag, props = {}, ...kids) {
 const $ = (id) => document.getElementById(id);
 const txLink = (hash, label) => h('a', { class: 'tx', href: `${SCAN}/tx/${hash}`, target: '_blank', rel: 'noopener', text: label || short(hash) });
 const addrLink = (a, label) => h('a', { class: 'addr', href: `${SCAN}/address/${a}`, target: '_blank', rel: 'noopener', text: label || short(a) });
-function mount(id, ...nodes) { const el = $(id); el.replaceChildren(...nodes.flat()); return el; }
+function mount(id, ...nodes) { const el = $(id); el.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false)); return el; }
 
 let toastTimer;
 function toast(msg, kind = 'info', hash) {
