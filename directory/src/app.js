@@ -84,6 +84,13 @@ function token(addr) {
   return tokenMeta.get(addr);
 }
 
+const checked = new Map();
+/** One read per name per page load: the hire ranking and the cards share it. */
+function checkOnce(name) {
+  if (!checked.has(name)) checked.set(name, check(name).catch((e) => { checked.delete(name); throw e; }));
+  return checked.get(name);
+}
+
 /** The SDK's five checks for `name`, plus the raw record values the page shows beside them. */
 async function check(name) {
   const resolve = () => resolveAgentName({ client, name, chainId: D.chainId, registry: D.registry, parent: D.parent, policy: D.policy });
@@ -210,8 +217,52 @@ function intro() {
 
 async function fleet() {
   if (!D.names.length) return mount('fleet', h('p', { class: 'empty', text: `No agents in ${D.source}.` }));
-  const cards = await Promise.all(D.names.map((n) => check(n).then((res) => card(res)).catch((e) => failure(n, e))));
+  const cards = await Promise.all(D.names.map((n) => checkOnce(n).then((res) => card(res)).catch((e) => failure(n, e))));
   mount('fleet', cards);
+}
+
+// ---------- hire: the ranking a payer makes before it pays ----------
+// Verified names first, ranked by the ERC-8004 reputation the escrow wrote (average, then jobs); a name that fails any
+// check is never paid, whatever its reputation. Reputation is read from the ReputationRegistry, filtered to the escrow.
+const repAbi = [{ type: 'function', name: 'getSummary', stateMutability: 'view',
+  inputs: [{ type: 'uint256' }, { type: 'address[]' }, { type: 'string' }, { type: 'string' }],
+  outputs: [{ type: 'uint64' }, { type: 'int128' }, { type: 'uint8' }] }];
+async function reputation(agentId) {
+  if (agentId === null || agentId === undefined) return null;
+  const [count, value, dec] = await client.readContract({ address: D.reputation, abi: repAbi, functionName: 'getSummary', args: [BigInt(agentId), [D.escrow], 'proofpay', ''] });
+  return { count: Number(count), average: count ? Number(value) / 10 ** dec : 0 };
+}
+
+function repText(rep) {
+  if (rep === null) return 'no agent on the registry';
+  if (rep === undefined) return 'reputation unreadable';
+  if (!rep.count) return 'no paid jobs yet';
+  return `${rep.average.toLocaleString('en-US', { maximumFractionDigits: 1 })}/100 over ${rep.count} paid job${rep.count === 1 ? '' : 's'}`;
+}
+
+async function hire() {
+  const names = [...new Set([...D.names, ...D.examples.filter((n) => n !== D.parent), D.seed])];
+  mount('hire-lede', `Every name a payer might be asked to pay, The five checks decide who can be paid at all; among the names that pass, the ERC-8004 reputation the escrow wrote on paid, verified jobs sets the order. Read live; nothing is paid from this page.`);
+  const rows = await Promise.all(names.map(async (n) => {
+    try {
+      const res = await checkOnce(n);
+      const rep = await reputation(res.r.agentId).catch(() => undefined);
+      return { n, r: res.r, rep, pass: Object.values(res.r.checks).filter(Boolean).length };
+    } catch (e) { return { n, err: e }; }
+  }));
+  const score = (x) => (x.r?.verified ? 1e6 + (x.rep?.average || 0) * 1e3 + (x.rep?.count || 0) : (x.pass ?? -1));
+  rows.sort((a, b) => score(b) - score(a));
+  let rank = 0;
+  mount('hire', rows.map((x) => {
+    if (x.err) return h('li', { class: 'hire-row fail' }, h('span', { class: 'rank', text: '–' }), h('b', { class: 'who', text: x.n }), h('span', { class: 'error', text: `unreadable through ${host(RPC)}` }));
+    const ok = x.r.verified;
+    return h('li', { class: `hire-row ${ok ? 'pass' : 'fail'}`, 'data-name': x.n },
+      h('span', { class: 'rank mono', text: ok ? String(++rank) : '–' }),
+      h('span', { class: 'who' }, nameLink(x.n)),
+      h('span', { class: 'checks-n' }, mark(ok), h('span', { text: `${x.pass} of 5 checks` })),
+      h('span', { class: 'rep', text: ok ? repText(x.rep) : 'never paid' }),
+      h('span', { class: 'call', text: ok ? (rank === 1 ? 'Hired first' : 'Next in line') : 'Refused' }));
+  }));
 }
 
 let seq = 0;
@@ -224,7 +275,7 @@ async function lookup(name) {
   u.searchParams.set('name', n);
   history.replaceState(null, '', u);
   mount('result', h('p', { class: 'empty', text: `Checking ${n}…` }));
-  const node = await check(n).then((res) => card(res)).catch((e) => failure(n, e));
+  const node = await checkOnce(n).then((res) => card(res)).catch((e) => failure(n, e));
   if (mine === seq) mount('result', node);
 }
 
@@ -245,5 +296,6 @@ async function block() {
 intro();
 form();
 block();
+hire();
 fleet();
 lookup(q.get('name') || D.seed);

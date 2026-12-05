@@ -44,6 +44,28 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; }
 .empty { padding: 16px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-3); font-size: 14px; }
 .error { color: #ffb3ba; font-size: 13px; }
 
+/* hire ranking */
+.hire { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.hire > .empty { border: 0; border-radius: 0; }
+.hire-row { display: grid; grid-template-columns: 2.5ch minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1.4fr) max-content; align-items: baseline; gap: 4px 16px; padding: 12px 16px; font-size: 14px; }
+.hire-row + .hire-row { border-top: 1px solid var(--line); }
+.hire-row .rank { color: var(--ink-3); }
+.hire-row .who { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.hire-row .who a { color: var(--ink); }
+.hire-row .checks-n { display: inline-flex; align-items: center; gap: 6px; }
+.hire-row .rep { color: var(--ink-2); }
+.hire-row .call { font: 600 12px/1 var(--mono); letter-spacing: .02em; white-space: nowrap; }
+.hire-row.pass .checks-n, .hire-row.pass .call { color: var(--ok); }
+.hire-row.pass:first-child .rank { color: var(--acc); }
+.hire-row.pass:first-child .call { color: var(--acc); }
+.hire-row.fail .checks-n, .hire-row.fail .call { color: var(--bad); }
+.hire-row.fail .who a { color: var(--ink-2); }
+@media (max-width: 720px) {
+  .hire-row { grid-template-columns: 2.5ch minmax(0, 1fr) max-content; }
+  .hire-row .call { grid-column: 3; grid-row: 1; }
+  .hire-row .checks-n, .hire-row .rep { grid-column: 2 / -1; font-size: 13px; }
+}
+
 /* agent card */
 .agent { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .agent > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }

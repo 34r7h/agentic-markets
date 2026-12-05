@@ -23,6 +23,8 @@ const { policy } = deployments();
 const DATA = {
   chainId: chain.id,
   registry: SEPOLIA.identity,
+  reputation: SEPOLIA.reputation,
+  escrow: SEPOLIA.escrow,
   parent: fleet.parent.name,
   parentRegistry: fleet.parent.registry || null,
   policy,
