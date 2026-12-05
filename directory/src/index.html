@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="LEASH fleet directory: the agents under leashed.eth on Sepolia and the five payer checks the LEASH SDK runs on each, read live from ENS records, the ERC-8004 registry and LeashPolicy.">
+<title>LEASH · fleet directory</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Cpath d='M9 8v12a4 4 0 0 0 4 4h10' stroke='%23d4ff4f' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='24' r='2.6' fill='%23d4ff4f'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8v12a4 4 0 0 0 4 4h10" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="23" cy="24" r="2.6" fill="currentColor"/></svg>
+    <span>LEASH</span>
+  </div>
+  <span id="net" class="net">Sepolia <span id="block" class="mono"></span></span>
+</header>
+
+<main>
+  <section class="intro" aria-labelledby="h-title">
+    <h1 id="h-title">Fleet directory</h1>
+    <p id="lede"></p>
+    <dl id="anchors" class="anchors"></dl>
+  </section>
+
+  <section class="block" aria-labelledby="h-fleet">
+    <h2 id="h-fleet">Agents</h2>
+    <div id="fleet" class="stack"><p class="empty">Reading Sepolia…</p></div>
+  </section>
+
+  <section class="block" aria-labelledby="h-check">
+    <h2 id="h-check">Check a name</h2>
+    <p class="muted">Runs the same five checks on any ENS name, live. Nothing is sent and no wallet is used.</p>
+    <form id="lookup" class="lookup" autocomplete="off">
+      <label for="name">ENS name</label>
+      <div class="row">
+        <input id="name" name="name" type="text" autocomplete="off" inputmode="url" spellcheck="false" autocapitalize="off" required>
+        <button type="submit">Run checks</button>
+      </div>
+      <p id="examples" class="examples"></p>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p id="source"></p>
+  <p id="links" class="links"></p>
+</footer>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

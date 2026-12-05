@@ -1,0 +1,243 @@
+// LEASH fleet directory. Each agent's records and its five payer checks are read live from Sepolia by the SDK's own
+// resolveAgentName (sdk/src/ens.js), anchored as fleet.js resolveAgent anchors it: the fleet parent and the deployed
+// LeashPolicy, both baked from deployments/ at build time. The page only reads; it holds no key and sends nothing.
+//   ?rpc=<url>    read through another Sepolia RPC
+//   ?name=<name>  the name the lookup form checks first
+import { createPublicClient, erc20Abi, formatUnits, http } from 'viem';
+import { sepolia } from 'viem/chains';
+import { agentRegistrationKey, resolveAgentName } from '../../sdk/src/ens.js';
+
+const D = __DIR__;
+const q = new URLSearchParams(location.search);
+const RPC = (() => {
+  const r = q.get('rpc');
+  return r && /^https?:\/\//i.test(r) ? r : 'https://rpc.sepolia.ethpandaops.io';
+})();
+const SCAN = 'https://sepolia.etherscan.io';
+const ENS_APP = 'https://sepolia.app.ens.domains';
+const client = createPublicClient({ chain: sepolia, transport: http(RPC, { retryCount: 2 }) });
+
+// ---------- DOM ----------
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+}
+const $ = (id) => document.getElementById(id);
+const mount = (id, ...nodes) => $(id).replaceChildren(...nodes.flat(Infinity));
+const ext = { target: '_blank', rel: 'noopener' };
+const addrLink = (a) => (a ? h('a', { class: 'mono', href: `${SCAN}/address/${a}`, ...ext, text: a }) : h('span', { class: 'none', text: 'none' }));
+const nameLink = (n) => h('a', { href: `${ENS_APP}/${encodeURIComponent(n)}`, ...ext, text: n });
+const none = (t = 'none') => h('span', { class: 'none', text: t });
+const host = (u) => { try { return new URL(u).host; } catch { return u; } };
+const SVG = 'http://www.w3.org/2000/svg';
+function mark(ok) {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 16 16');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('class', 'mark');
+  const p = document.createElementNS(SVG, 'path');
+  p.setAttribute('d', ok ? 'M3 8.5 6.5 12 13 4.5' : 'M4 4l8 8M12 4l-8 8');
+  s.append(p);
+  return s;
+}
+
+// ---------- the five checks: labels for what resolveAgentName already decided ----------
+const CHECKS = [
+  { key: 'declared', label: 'In the fleet', says: `A direct subname of ${D.parent}, and its agent-context names an agent on the ERC-8004 registry.`, match: /subname|fleet parent|agent-context/ },
+  { key: 'ensip25', label: 'ENSIP-25 attestation', says: 'The name\'s agent-registration record for that agent is "1".', match: /ENSIP-25/ },
+  { key: 'registrationFile', label: 'Registration file', says: "The agent's ERC-8004 registration file lists this name as its ENS service.", match: /registration file|registry read/ },
+  { key: 'payee', label: 'Payee', says: "The name's address is the agent's payee: its agentWallet, else the identity's owner.", match: /name's address 0x|no ETH address/ },
+  { key: 'consent', label: 'Owner consent', says: "leash.policy is the deployed LeashPolicy, leash.cap equals its on-chain dailyCap, and leash.consent is signed by the account's owner.", match: /leash\.|LeashPolicy|Bloxchain/ },
+];
+// consent is matched first, so "the name's address is not a Bloxchain account" lands under consent, not payee
+const MATCH_ORDER = [CHECKS[4], ...CHECKS.slice(0, 4)];
+
+/** Sorts the SDK's problems under the check each one explains. A problem that names no check stays general. */
+function reasons(r) {
+  const by = Object.fromEntries(CHECKS.map((c) => [c.key, []]));
+  const other = [];
+  for (const p of r.problems) {
+    const c = MATCH_ORDER.find((x) => x.match.test(p));
+    if (c && !/^unresolvable/.test(p)) by[c.key].push(p);
+    else other.push(p);
+  }
+  return { by, other };
+}
+
+// ---------- reads ----------
+const tokenMeta = new Map();
+function token(addr) {
+  if (!tokenMeta.has(addr)) {
+    tokenMeta.set(addr, Promise.all([
+      client.readContract({ address: addr, abi: erc20Abi, functionName: 'symbol' }),
+      client.readContract({ address: addr, abi: erc20Abi, functionName: 'decimals' }),
+    ]).then(([symbol, decimals]) => ({ symbol, decimals })).catch(() => null));
+  }
+  return tokenMeta.get(addr);
+}
+
+/** The SDK's five checks for `name`, plus the raw record values the page shows beside them. */
+async function check(name) {
+  const r = await resolveAgentName({ client, name, chainId: D.chainId, registry: D.registry, parent: D.parent, policy: D.policy });
+  const text = (key) => client.getEnsText({ name: r.name, key }).catch(() => null);
+  const ensip25Key = r.agentId !== null ? agentRegistrationKey(D.chainId, D.registry, r.agentId) : null;
+  const [ensip25, consent, rawCap, tok] = await Promise.all([
+    ensip25Key ? text(ensip25Key) : null,
+    r.name && !r.problems.some((p) => p.startsWith('unresolvable')) ? text('leash.consent') : null,
+    r.name && !r.problems.some((p) => p.startsWith('unresolvable')) ? text('leash.cap') : null,
+    r.leash.token ? token(r.leash.token) : null,
+  ]);
+  return { r, ensip25Key, ensip25, consent, rawCap, tok };
+}
+
+// ---------- rendering ----------
+const fmtUnits = (v, tok) => (tok ? `${formatUnits(v, tok.decimals)} ${tok.symbol}` : String(v));
+function amount(v, tok) {
+  if (v === null || v === undefined) return none();
+  return h('span', {}, h('span', { class: 'mono', text: fmtUnits(v, tok) }), tok ? h('span', { class: 'sub mono', text: ` ${v} units` }) : null);
+}
+
+function row(label, ...value) {
+  return [h('dt', { text: label }), h('dd', {}, ...value)];
+}
+
+function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
+  const ensService = (Array.isArray(r.registration?.services) ? r.registration.services : [])
+    .filter((s) => String(s?.name).toUpperCase() === 'ENS').map((s) => String(s.endpoint));
+  const capsDiffer = r.leash.cap !== null && r.leash.capOnChain !== null && r.leash.cap !== r.leash.capOnChain;
+  const ctx = r.context ? JSON.stringify(r.context, null, 2) : null;
+  return h('div', { class: 'records' },
+    h('h4', { text: 'ENS and ERC-8004' }),
+    h('dl', { class: 'facts' },
+      row('Address (addr)', addrLink(r.address)),
+      row('agent-context (ENSIP-26)', ctx
+        ? h('details', { class: 'ctx' }, h('summary', { text: `${r.context.type || 'JSON'}, ${r.context.registrations?.length ?? 0} registration(s)` }), h('pre', { class: 'mono', text: ctx }))
+        : none('not set')),
+      row('agent-registration (ENSIP-25)', ensip25Key
+        ? h('span', {}, h('span', { class: 'mono key', text: ensip25Key }), ' = ', ensip25 === null ? none('not set') : h('span', { class: 'mono', text: JSON.stringify(ensip25) }))
+        : none('no agent declared')),
+      row('ERC-8004 agent', r.agentId !== null
+        ? h('span', {}, h('a', { class: 'mono', href: `${SCAN}/nft/${D.registry}/${r.agentId}`, ...ext, text: `#${r.agentId}` }), ' on ', h('a', { class: 'mono', href: `${SCAN}/address/${D.registry}`, ...ext, text: 'IdentityRegistry' }))
+        : none()),
+      row('Registration file ENS service', ensService.length ? ensService.map((n, i) => [i ? ', ' : '', h('span', { class: 'mono', text: n })]) : none(r.registration ? 'none listed' : 'not read')),
+      row('Payee', addrLink(r.payee)),
+      row('Identity owner', addrLink(r.identityOwner)),
+    ),
+    h('h4', { text: 'Leash' }),
+    h('dl', { class: 'facts' },
+      row('leash.policy', r.leash.policy ? addrLink(r.leash.policy) : none('not set')),
+      row('leash.token', r.leash.token ? h('span', {}, addrLink(r.leash.token), tok ? h('span', { class: 'sub', text: ` ${tok.symbol}` }) : null) : none('not set')),
+      row('leash.cap', r.leash.cap !== null ? amount(r.leash.cap, tok) : rawCap ? h('span', { class: 'mono', text: JSON.stringify(rawCap) }) : none('not set')),
+      row('LeashPolicy.dailyCap', r.leash.capOnChain !== null ? amount(r.leash.capOnChain, tok) : none('not read'),
+        capsDiffer ? h('span', { class: 'diff', text: ' differs from leash.cap' }) : null),
+      row('leash.consent', consent ? h('span', { class: 'mono key', text: consent }) : none('not set')),
+      row('Account owner', addrLink(r.leash.owner)),
+    ),
+  );
+}
+
+function checksList(r) {
+  const { by, other } = reasons(r);
+  const noAgent = r.agentId === null;
+  return h('div', { class: 'checks' },
+    h('h4', { text: 'Payer checks' }),
+    h('ol', { class: 'checklist' }, CHECKS.map((c) => {
+      const ok = r.checks[c.key];
+      let why = by[c.key];
+      if (!ok && !why.length) why = [noAgent && c.key !== 'declared' ? 'Not run: the name declares no agent on the registry.' : 'Failed with no reason given.'];
+      return h('li', { class: ok ? 'pass' : 'fail' },
+        h('span', { class: 'state' }, mark(ok), h('span', { text: ok ? 'Pass' : 'Fail' })),
+        h('div', { class: 'what' },
+          h('b', { text: c.label }),
+          h('p', { class: 'says', text: c.says }),
+          ok ? null : h('ul', { class: 'why' }, why.map((p) => h('li', { text: p })))));
+    })),
+    other.length ? h('div', { class: 'other' }, h('p', { text: 'Other problems' }), h('ul', { class: 'why' }, other.map((p) => h('li', { text: p })))) : null,
+  );
+}
+
+function verdict(r) {
+  const n = Object.values(r.checks).filter(Boolean).length;
+  return h('p', { class: `verdict ${r.verified ? 'pass' : 'fail'}` }, mark(r.verified),
+    h('span', { text: r.verified ? `Verified, ${n} of 5 checks pass` : `Refused, ${n} of 5 checks pass` }));
+}
+
+function card(res, { headingLevel = 'h3' } = {}) {
+  const { r } = res;
+  return h('article', { class: 'agent', 'data-name': r.name, 'data-verified': String(r.verified), 'data-pass': String(Object.values(r.checks).filter(Boolean).length) },
+    h('header', {},
+      h(headingLevel, {}, nameLink(r.name)),
+      verdict(r)),
+    h('div', { class: 'body' }, checksList(r), records(res)));
+}
+
+function failure(name, e) {
+  return h('article', { class: 'agent' }, h('header', {}, h('h3', { text: name })),
+    h('p', { class: 'error', text: `Could not read Sepolia through ${host(RPC)}: ${e?.shortMessage || e?.message || e}` }));
+}
+
+// ---------- page ----------
+function intro() {
+  mount('lede', `The agents under ${D.parent} on Ethereum Sepolia. For each one the page runs the five checks a LEASH payer runs before it pays a name, using the SDK's resolveAgentName. Every value below is read from ENS records, the ERC-8004 IdentityRegistry and LeashPolicy when the page loads.`);
+  mount('anchors',
+    row('Fleet parent', nameLink(D.parent), D.parentRegistry ? h('span', { class: 'sub' }, ' registry ', addrLink(D.parentRegistry)) : null),
+    row('LeashPolicy', addrLink(D.policy)),
+    row('ERC-8004 IdentityRegistry', addrLink(D.registry)));
+  mount('source',
+    `Names listed: the ${D.names.length} unpruned agents in ${D.source}, baked into the page at build time (${D.builtAt.slice(0, 16).replace('T', ' ')} UTC). `,
+    'The SDK has no on-chain enumerator yet. ',
+    `Records, addresses, caps and checks: read live from Sepolia through ${host(RPC)}`, q.get('rpc') ? ' (set by ?rpc=)' : '', '.');
+  mount('links',
+    h('a', { href: 'https://github.com/34r7h/agentic-markets', ...ext, text: 'Source' }),
+    h('a', { href: 'https://docs.ens.domains/ensip/25', ...ext, text: 'ENSIP-25' }),
+    h('a', { href: 'https://docs.ens.domains/ensip/26', ...ext, text: 'ENSIP-26' }),
+    h('a', { href: 'https://eips.ethereum.org/EIPS/eip-8004', ...ext, text: 'ERC-8004' }));
+}
+
+async function fleet() {
+  if (!D.names.length) return mount('fleet', h('p', { class: 'empty', text: `No agents in ${D.source}.` }));
+  const cards = await Promise.all(D.names.map((n) => check(n).then((res) => card(res)).catch((e) => failure(n, e))));
+  mount('fleet', cards);
+}
+
+let seq = 0;
+async function lookup(name) {
+  const n = String(name || '').trim();
+  if (!n) return;
+  const mine = ++seq;
+  $('name').value = n;
+  const u = new URL(location.href);
+  u.searchParams.set('name', n);
+  history.replaceState(null, '', u);
+  mount('result', h('p', { class: 'empty', text: `Checking ${n}…` }));
+  const node = await check(n).then((res) => card(res)).catch((e) => failure(n, e));
+  if (mine === seq) mount('result', node);
+}
+
+function form() {
+  $('lookup').addEventListener('submit', (e) => { e.preventDefault(); lookup($('name').value); });
+  mount('examples', 'Also try ', D.examples.map((n, i) => [i ? ' or ' : '', h('button', { type: 'button', class: 'link', onclick: () => lookup(n), text: n })]), '.');
+}
+
+async function block() {
+  try {
+    const b = await client.getBlockNumber();
+    mount('block', h('a', { href: `${SCAN}/block/${b}`, ...ext, text: `block ${b.toLocaleString('en-US')}` }));
+  } catch (e) {
+    mount('block', h('span', { class: 'error', text: `unreachable through ${host(RPC)}` }));
+  }
+}
+
+intro();
+form();
+block();
+fleet();
+lookup(q.get('name') || D.seed);

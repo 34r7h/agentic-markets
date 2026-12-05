@@ -1,0 +1,12 @@
+{
+  "name": "leash-directory",
+  "private": true,
+  "type": "module",
+  "description": "LEASH fleet directory: every agent under the fleet parent and the SDK's five payer checks, read live from Sepolia; one inline script built by build.mjs from sdk/src/ens.js",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
