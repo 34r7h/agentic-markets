@@ -36,6 +36,12 @@ interface IProofPayEscrow {
 ///         and charged with what the swap actually took. An approved request bypasses the cap by the owner's consent and
 ///         still counts toward the day. A day is block.timestamp / 1 days (UTC). A refund does not restore the cap.
 ///         A request is bound to the account that filed it: only that account can approve or cancel it.
+///
+///         What the agent may name is bounded by the owner: a payment's verifier must be one the owner role allowed
+///         (`setVerifier`), so the agent cannot release escrow to a payee of its choosing with a key it holds; its
+///         deadline is at most MAX_TTL ahead, so no payment locks a day's cap in the escrow for good; and a task id a
+///         live PENDING request holds cannot be paid or requested again, so the agent cannot make the owner's approval
+///         of that request revert.
 contract LeashPolicy {
     struct Payment {
         bytes32 taskId;
@@ -68,6 +74,8 @@ contract LeashPolicy {
     ISwapAdapter public immutable swapAdapter;
 
     mapping(address account => mapping(address token => uint256)) public dailyCap;
+    mapping(address account => mapping(address verifier => bool)) public verifierAllowed;
+    mapping(address account => mapping(bytes32 taskId => uint256 id)) public requestForTask;
     mapping(address account => mapping(address token => mapping(uint256 day => uint256))) public spentOn;
     mapping(bytes32 escrowId => address account) public accountOf;
     mapping(bytes32 escrowId => bool) public refundForwarded;
@@ -77,6 +85,7 @@ contract LeashPolicy {
     uint256 private _lock = 1;
 
     event CapSet(address indexed account, address indexed token, uint256 cap);
+    event VerifierSet(address indexed account, address indexed verifier, bool allowed);
     event Paid(address indexed account, bytes32 indexed escrowId, uint256 indexed agentId, uint256 spentIn);
     event Requested(address indexed account, uint256 indexed id, uint256 maxIn, uint64 expiresAt);
     event Approved(uint256 indexed id, bytes32 escrowId);
@@ -88,6 +97,9 @@ contract LeashPolicy {
     error Expired();
     error BadPayment();
     error BadTtl();
+    error BadDeadline();
+    error VerifierNotAllowed();
+    error TaskPending(uint256 id);
     error SlippageExceeded(uint256 amountIn, uint256 maxIn);
     error SwapShort(uint256 received, uint256 amountOut);
     error UnknownEscrow();
@@ -117,6 +129,13 @@ contract LeashPolicy {
         if (token == address(0)) revert ZeroAddress();
         dailyCap[msg.sender][token] = cap;
         emit CapSet(msg.sender, token, cap);
+    }
+
+    /// @notice Allow (or disallow) `verifier` as the escrow verifier of the calling account's payments.
+    function setVerifier(address verifier, bool allowed) external {
+        if (verifier == address(0)) revert ZeroAddress();
+        verifierAllowed[msg.sender][verifier] = allowed;
+        emit VerifierSet(msg.sender, verifier, allowed);
     }
 
     /// @notice Execute the calling account's pending request `id`, past the cap by the owner's consent.
@@ -159,6 +178,7 @@ contract LeashPolicy {
         _check(p);
         if (ttl == 0 || ttl > MAX_TTL) revert BadTtl();
         id = ++requestCount;
+        requestForTask[msg.sender][p.taskId] = id;
         uint64 expiresAt = uint64(block.timestamp) + ttl;
         _requests[id] = Request(p, msg.sender, expiresAt, PENDING);
         _requestIds[msg.sender].push(id);
@@ -220,9 +240,16 @@ contract LeashPolicy {
         return block.timestamp / 1 days;
     }
 
+    /// The agent-named fields of a payment it pays or files, checked against what the calling account's owner set.
     function _check(Payment calldata p) private view {
         if (p.tokenIn == address(0) || p.tokenOut == address(0) || p.amountOut == 0 || p.maxIn == 0) revert BadPayment();
         if (p.tokenIn == p.tokenOut ? p.maxIn < p.amountOut : address(swapAdapter) == address(0)) revert BadPayment();
+        if (!verifierAllowed[msg.sender][p.verifier]) revert VerifierNotAllowed();
+        if (p.deadline <= block.timestamp || p.deadline > block.timestamp + MAX_TTL) revert BadDeadline();
+        uint256 held = requestForTask[msg.sender][p.taskId];
+        if (held != 0 && _requests[held].status == PENDING && block.timestamp <= _requests[held].expiresAt) {
+            revert TaskPending(held);
+        }
     }
 
     function _execute(address account, Payment memory p) private returns (bytes32 escrowId, uint256 amountIn) {

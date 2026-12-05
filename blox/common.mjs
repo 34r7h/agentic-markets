@@ -40,6 +40,7 @@ export const FN = {
   approveRequest: { sig: 'approve(uint256)', op: 'LEASH_APPROVE', role: 'owner' },
   cancel: { sig: 'cancel(uint256)', op: 'LEASH_CANCEL', role: 'owner' },
   erc20Approve: { sig: 'approve(address,uint256)', op: 'PROOFPAY_ERC20_APPROVE', role: 'owner' },
+  setVerifier: { sig: 'setVerifier(address,bool)', op: 'LEASH_SET_VERIFIER', role: 'owner' },
 };
 for (const f of Object.values(FN)) {
   f.selector = toFunctionSelector(f.sig);

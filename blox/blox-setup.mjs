@@ -27,7 +27,7 @@ const report = {
   stateKey, account, policy: POLICY, token: WETH, agent, agentRole, txs,
   agentRoleWallets: await R.getAuthorizedWallets(agentRole, owner),
   agentRoleSelectors: await permsOf(agentRole),
-  ownerHas: Object.fromEntries(['setDailyCap', 'approveRequest', 'cancel', 'erc20Approve'].map((k) => [k, false])),
+  ownerHas: Object.fromEntries(['setDailyCap', 'approveRequest', 'cancel', 'erc20Approve', 'setVerifier'].map((k) => [k, false])),
   whitelist: Object.fromEntries(await Promise.all(Object.entries(FN).map(async ([k, f]) => [k, await targetsOf(f.selector)]))),
   dailyCapWeth: formatEther(await publicClient.readContract({ address: POLICY, abi: policyAbi, functionName: 'dailyCap', args: [account, WETH] })),
   accountWeth: formatEther(await bal()),
