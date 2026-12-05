@@ -124,7 +124,8 @@ export async function setupLeashAccount({ agent, cap, token = WETH, stateKey, ac
 
   // 2. guard
   const supported = new Set((await c.R.getSupportedFunctions(k.owner.address)).map((s) => lc(s.slice(0, 10))));
-  const targetsOf = async (sel) => { try { return (await c.R.getFunctionWhitelistTargets(sel, k.owner.address)).map(getAddress); } catch { return []; } };
+  // Only asked of a supported function, so a failed read is an RPC failure: rethrow it, or the batch re-adds a listed target and reverts.
+  const targetsOf = async (sel) => (await c.R.getFunctionWhitelistTargets(sel, k.owner.address)).map(getAddress);
   const gActs = [];
   for (const [key, fn] of Object.entries(FN)) {
     const target = key === 'erc20Approve' ? token : POLICY;
@@ -206,6 +207,15 @@ export async function setupLeashAccount({ agent, cap, token = WETH, stateKey, ac
     remember(stateKey, { approvePolicyTx: r.hash });
     log(stateKey, 'policy approved for', token, r.hash);
   }
+  const readVerifier = () => publicClient.readContract({ address: POLICY, abi: policyAbi, functionName: 'verifierAllowed', args: [account, k.owner.address] });
+  if (!(await readVerifier())) {
+    const r = await asOwner(account, 'setVerifier', POLICY, [k.owner.address, true]);
+    await until(readVerifier, 'verifier allowed');
+    txs.setVerifier = r.hash;
+    remember(stateKey, { verifier: k.owner.address, setVerifierTx: r.hash });
+    log(stateKey, 'verifier', k.owner.address, r.hash);
+  }
+  remember(stateKey, { policy: POLICY });
   return { account, agentRole, txs };
 }
 
