@@ -14,3 +14,4 @@ runs = 512
 [rpc_endpoints]
 celo = "https://forno.celo.org"
 celo_sepolia = "https://forno.celo-sepolia.celo-testnet.org"
+sepolia = "https://ethereum-sepolia-rpc.publicnode.com"

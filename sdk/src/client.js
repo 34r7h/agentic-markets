@@ -10,7 +10,7 @@ import {
   parseEventLogs,
   maxUint256,
 } from 'viem';
-import { celo, celoSepolia } from 'viem/chains';
+import { celo, celoSepolia, sepolia } from 'viem/chains';
 import { proofPayAbi } from './abi.js';
 
 /** Contract addresses per network. ERC-8004 registries are the canonical deployments; tokens support EIP-3009. */
@@ -31,6 +31,18 @@ export const NETWORKS = {
     selfAgentRegistry: '0x043DaCac8b0771DD5b444bCC88f2f8BBDBEdd379',
     tokens: {
       USDC: { address: '0x01C5C0122039549AD1493B8220cABEdD739BC44E', decimals: 6, eip712: { name: 'USDC', version: '2' } },
+    },
+  },
+  // Ethereum Sepolia: where ENSv2 runs, so agents can be named and verified (ENSIP-25/26/31). The ERC-8004
+  // registries share their Celo Sepolia addresses. MockUSDC is ENSv2's freely mintable test token (no EIP-3009).
+  sepolia: {
+    chain: sepolia,
+    rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
+    identity: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
+    reputation: '0x8004B663056A597Dffe9eCcC1965A193B7388713',
+    tokens: {
+      USDC: { address: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', decimals: 6, eip712: { name: 'USDC', version: '2' } },
+      MockUSDC: { address: '0x240b0316df57887dbbe58b586508b19e633a14aa', decimals: 6 },
     },
   },
 };
@@ -94,7 +106,7 @@ export function canonicalJson(v) {
 /**
  * ProofPay client: verify-then-pay escrow for agents on Celo.
  * @param {object} o
- * @param {'celo'|'celo-sepolia'} [o.network]
+ * @param {'celo'|'celo-sepolia'|'sepolia'} [o.network]
  * @param {`0x${string}`} o.escrow  deployed ProofPayEscrow address
  * @param {string} [o.rpcUrl]
  * @param {import('viem').Account} [o.account]  signer for writes and signatures (optional for reads)
@@ -111,7 +123,7 @@ export class ProofPay {
     this.escrow = getAddress(escrow);
     this.account = account;
     this.receiptTimeoutMs = receiptTimeoutMs;
-    const transport = http(rpcUrl || this.chain.rpcUrls.default.http[0]);
+    const transport = http(rpcUrl || (chain ? undefined : net.rpcUrl) || this.chain.rpcUrls.default.http[0]);
     this.public = publicClient || createPublicClient({ chain: this.chain, transport });
     this.wallet = walletClient || (account ? createWalletClient({ chain: this.chain, transport, account }) : undefined);
   }
