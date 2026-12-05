@@ -22,7 +22,8 @@ tokens.
 
 > Spawn an agent with a name and a budget. It pays verified agents by name, in the token they want, on its own, up to
 > its daily cap. Anything bigger waits for your one tap. It cannot raise its own cap, approve its own key, or pay a
-> lookalike. Fire it and its name and its money access die in the same transaction batch.
+> lookalike. Fire it and its money access dies first, then its name: three transactions (revoke the agent role, clear
+> the records, unregister the subname), the role first so the agent cannot spend while its name is being cleared.
 
 ## 3. What the demo shows on chain (every step has a tx link)
 
@@ -30,7 +31,7 @@ Each beat below is a real Sepolia transaction or a real refusal with nothing sen
 
 1. **Three attacks refused.** The agent tries to raise its own cap (guard refuses, nothing sent). It tries to approve
    its own key (guard refuses, nothing sent). It tries to approve its own over-cap request (guard refuses, nothing
-   sent). It tries to pay the lookalike `sc0ut` (the SDK refuses before signing; the four checks are shown).
+   sent). It tries to pay a lookalike (the SDK refuses before signing; the five checks are shown).
 2. **A legit hire under the cap.** `buyer.<parent>.eth` hires `scout.<parent>.eth`. The name is verified. The payee
    wants USDC and the buyer holds WETH, so the payment is swapped through Uniswap, escrowed in ProofPay, released by
    the verifier, and scout's ERC-8004 reputation rises by one.
@@ -91,13 +92,14 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
 - **Swap adapter:** the swap goes through an `ISwapAdapter` set in the constructor. Sepolia wraps SwapRouter02
   `exactOutputSingle`; Hedera gets its own adapter, because SaucerSwap V2 takes a deadline in its params.
 - **Cap accounting:** the cap check charges `maxIn` (the worst case) up front. `spentToday` then records the actual
-  `amountIn` after the swap. If no WETH/USDC v3 pool exists on Sepolia, L1 seeds a small one from our own keys.
+  `amountIn` after the swap. The swap uses the existing Sepolia WETH/USDC 0.05% v3 pool
+  `0x3289680dD4d6C10bb19b899729cda5eEF58AEfF1` (`deployments/sepolia.json` `swap`); nothing was seeded.
 - **Swap:** Uniswap v3 SwapRouter02 `exactOutputSingle` on Sepolia (`0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E`).
   No API key is needed. Any unused `tokenIn` stays in the account.
 - **Escrow:** ProofPayEscrow `0xd7bcae625aae167c625d2202adb7d2907903d8de`, live and Sourcify-verified, reused as is. It
   is funded with LeashPolicy as the requester, and task ids are namespaced per account.
 - **Prior work:** the escrow, the ENS checks, and the first SpendLimiter existed before this spec. That history is
-  public in git and is disclosed in the README.
+  public in git and is disclosed in this spec.
 
 ### 4.2 ENS fleet (Sepolia ENSv2)
 
@@ -105,7 +107,7 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
   UserRegistry `0x05Ba6C73a78e9E311327058449400334B3FC319b` under it and Permissioned Resolver
   `0x37A06f89C8278544aa6b0b9E148c90Ce676A97F2`. `sdk/scripts/ens-parent.mjs` is idempotent; addresses and txs are in
   `deployments/sepolia-fleet.json`.
-- **`spawn(label, cap, token)`:** mints a BasicAccount, grants the agent role (pay and request only), sets the cap,
+- **`spawn({ label, cap, token })`:** mints a BasicAccount, grants the agent role (pay and request only), sets the cap,
   registers `label.<parent>.eth`, and sets these records:
   - `addr` = the account;
   - ENSIP-26 `agent-context`;
@@ -121,26 +123,37 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
   identity NFT to its BasicAccount. The registry clears `agentWallet` on transfer, so `getAgentWallet` reads zero and
   the escrow pays `ownerOf` = the account; the payee check compares the name's `addr` with that. The escrow writes the
   reputation itself, so the account never signs. The subname token stays on the agent key, because an ENSv2 subname
-  mint to a BasicAccount reverts (simulated).
-- **`prune(label)`:** revokes the agent role on the account, clears the records, and removes the subname.
-  `prune --below <rep>` prunes every agent whose ERC-8004 reputation is under the threshold, then respawns.
-- **Payer checks before any money moves** (re-read at payment time):
-  1. The name declares an agent.
-  2. The owner attests the agent.
+  mint to a BasicAccount reverts (simulated). The agent key holds no role on its name (`AGENT_NAME_ROLES = 0`): the
+  parent's owner writes the records and unregisters, so a leaked agent key cannot repoint or move the name. Names
+  minted before that are locked by `sdk/scripts/lock-names.mjs` (dry run by default; `--send` revokes).
+- **`prune({ label })`:** revokes the agent role on the account, clears the records, and removes the subname: three
+  transactions, the role first. `prune --below <rep>` prunes every agent whose ERC-8004 reputation is under the
+  threshold; with `--respawn` it then spawns a fresh agent in each one's place. Re-spawning a pruned label re-grants
+  the agent role.
+- **Payer checks before any money moves** (re-read at payment time; `pay`, `request`, `leash_resolve` and the agent
+  loop all go through `resolveAgent`):
+  1. The name is a direct subname of the fleet's parent (read from `deployments/sepolia-fleet.json`) and declares an
+     agent.
+  2. The name's ENSIP-25 `agent-registration` record is exactly `"1"`.
   3. The agent's file lists the name.
   4. The name's address equals the agent's wallet.
-  5. `leash.consent` recovers to `owner()` of the account the name's `addr` points at.
+  5. `leash.policy` is the deployed LeashPolicy, `leash.cap` and `leash.token` equal that policy's
+     `dailyCap(account, token)`, and `leash.consent` recovers to `owner()` of the account the name's `addr` points
+     at. The cap match only proves the records agree with the chain; it is no security boundary, because
+     `setDailyCap` is self-service for the account.
 
 ### 4.3 SDK, MCP and the agent
 
 The SDK (JS on viem) provides:
 - `resolveAgent(name)`;
-- `pay({ name, amountOut, tokenIn })`, which quotes through the Uniswap QuoterV2, checks the cap, then executes;
-- `request(...)`;
-- `spending(account)`;
-- `pending(account)`;
-- `spawn`;
-- `prune`.
+- `pay({ from, to, amount | amountOut, task, verifier, slippageBps })`, which verifies `to`, quotes through the Uniswap
+  QuoterV2, checks the cap, then executes;
+- `request({ ...pay's arguments, ttlSec })`;
+- `spending(nameOrLabel)`;
+- `pending(nameOrLabel, { all })`;
+- `release({ escrowId, result, score })`;
+- `spawn({ label, cap, token, description })`;
+- `prune({ label })`.
 
 The MCP server exposes `leash_resolve`, `leash_pay`, `leash_request`, `leash_spending` and `leash_pending`. It has no
 cap, approve or role tool, because the agent's tools are the leash.
@@ -160,7 +173,7 @@ instead of paying.
 
 - The same LeashPolicy is deployed on Hedera testnet EVM, with the swap adapter pointed at the SaucerSwap V2 router.
 - The agent decides a swap or payment under its cap.
-- Every decision is written to an HCS topic. HashScan links go in the README.
+- Every decision is written to an HCS topic, with HashScan links.
 - **Gate:** a funded Hedera testnet account, which needs Mark.
 
 ## 5. Out of scope

@@ -10,7 +10,7 @@
 // Every step reads the chain first, so a rerun finishes a half-done spawn and never mints twice.
 import fs from 'node:fs';
 import path from 'node:path';
-import { erc20Abi, formatEther, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
+import { erc20Abi, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
 import {
   BLOX_DIR, DEPLOYMENTS, FLEET_FILE, REPO, SEPOLIA, chain, ensureKey, keyAccount, publicClient as pub, readJson, send, until,
   walletFor, writeJson,
@@ -239,5 +239,3 @@ export async function reputationOf(agentId) {
   const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), [SEPOLIA.escrow], 'proofpay', ''] });
   return { count, average: count ? Number(value) / 10 ** dec : 0 };
 }
-
-export const fmtEth = formatEther;

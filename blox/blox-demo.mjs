@@ -2,7 +2,7 @@
 // Against the stateKey's governed account (set up by blox-setup.mjs, WETH cap), the AGENT key signs every agent call
 // as a meta-transaction and the BROADCASTER submits it. Refused calls are sent with simulation skipped, so each
 // refusal is a transaction on Sepolia; after each one the state it would have changed is read back unchanged.
-//   1. agent pay within the cap: WETH -> USDC through Uniswap v3, escrowed in ProofPayEscrow for scout (11659)
+//   1. agent pay within the cap: WETH -> USDC through Uniswap v3, escrowed in ProofPayEscrow for scout (SCOUT_AGENT_ID, from the fleet file)
 //   2. agent pay over the cap: refused (CapExceeded), spentToday unchanged
 //   3. agent request over the cap: PENDING
 //   4. agent approve(its own request): refused, still PENDING

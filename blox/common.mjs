@@ -25,7 +25,9 @@ export const ESCROW = getAddress(DEPLOY.external.ProofPayEscrow);
 export const WETH = getAddress(DEPLOY.external.WETH);
 export const USDC = getAddress(DEPLOY.external.USDC);
 export const POOL_FEE = DEPLOY.swap.fee;
-export const SCOUT_AGENT_ID = 11659n; // ERC-8004 agent of scout (the live escrow's payee in the demo)
+// ERC-8004 agent of scout.leashed.eth (the demo's payee), from the fleet file the SDK's spawn writes: one source.
+const FLEET = JSON.parse(fs.readFileSync(process.env.LEASH_FLEET_FILE || path.join(HERE, '..', 'deployments', 'sepolia-fleet.json'), 'utf8'));
+export const SCOUT_AGENT_ID = BigInt(FLEET.agents.scout.agentId);
 
 const PAYMENT = '(bytes32,uint256,address,uint64,address,uint256,address,uint256,uint24)';
 // Every function the account's guard registers for LEASH. `op` is the operation name its schema carries; a selector
@@ -43,10 +45,6 @@ for (const f of Object.values(FN)) {
   f.selector = toFunctionSelector(f.sig);
   f.opType = keccak256(toHex(f.op));
 }
-// The SpendLimiter wiring this account carried before LEASH (fund on 0x53AB…Cda38): removed by blox-setup.
-export const OLD_LIMITER = getAddress('0x53ABEE16F84c0dD4368b9093c0FdB7d8Bb4Cda38');
-export const OLD_FUND = { sig: 'fund(bytes32,address,uint256,uint256,address,uint64)' };
-OLD_FUND.selector = toFunctionSelector(OLD_FUND.sig);
 
 export const META_ACTIONS = [TxAction.SIGN_META_REQUEST_AND_APPROVE, TxAction.EXECUTE_META_REQUEST_AND_APPROVE];
 // Sepolia's gas is repriced against local EVMs (a node estimate runs several times a revm simulation), so governed
