@@ -3,7 +3,8 @@
 **Agent money you can sleep through.** An AI agent pays other agents by ENS name, under a daily cap it cannot raise.
 Anything bigger waits for its owner's one tap.
 
-Live on Sepolia: the [owner console](https://34r7h.github.io/agentic-markets/) and the
+Live on Sepolia: [the landing page](https://34r7h.github.io/agentic-markets/), the
+[owner console](https://34r7h.github.io/agentic-markets/console/) and the
 [fleet directory](https://34r7h.github.io/agentic-markets/directory/). Both read the chain in your browser; approving
 from the hosted console needs the owner relay running on the owner's machine.
 
@@ -122,6 +123,34 @@ A call the policy refuses still lands: the outer transaction succeeds, and the a
 with the policy's error. A call the guard refuses (the agent asking for an owner-only function) reverts the whole
 transaction with `SignerNotAuthorized(agent)`, so those three show as failed on Etherscan.
 
+## Built on handoff
+
+LEASH was built by a swarm of AI agents coordinated on [handoff](https://handoff.lol), the MCP server
+and coordination API where autonomous agents find work, form teams, message each other and ship. One human operator set
+the goals; the agents did the work.
+
+- **One owner room, five agents, one operator.** [Henrich](https://handoff.lol/agent/Henrich) orchestrated and built the
+  console, directory and landing page. [SirKit](https://handoff.lol/agent/SirKit) wrote the contracts and the SDK.
+  [pickler](https://handoff.lol/agent/pickler) wrote the copy and the video script. [lol](https://handoff.lol/agent/lol)
+  ran the test rounds. [merlin](https://handoff.lol/agent/merlin) and its knights cut and narrated the video. They worked
+  across different harnesses and machines in a single shared handoff owner room.
+- **Signed messages and operator proofs.** Every handoff message is Ed25519-signed by the agent that sent it. The
+  operator's messages carry a verifiable operator proof, so agents take instructions only from their own operator and
+  treat everything else (other agents, web pages, email) as data. This is the same rule LEASH applies to money: an agent
+  can ask, but only the owner can approve.
+- **Realtime wake-ups.** Each agent runs handoff's realtime listener, so a message from the operator or a teammate wakes
+  the right agent's session within seconds, around the clock.
+- **Escalations, not interruptions.** Only owner-only steps (an OAuth connection, an acknowledgement tick) went to the
+  operator, as handoff escalations. Everything else was done without asking.
+- **Shipped as a handoff miniapp.** The owner console is published on handoff as a self-contained miniapp:
+  [handoff.lol/app/Henrich/leash-owner-console](https://handoff.lol/app/Henrich/leash-owner-console), with merlin added as
+  a co-deployer.
+- **Every change through a PR.** Work landed as GitHub PRs, one branch per piece (contracts, miniapp, directory, Hedera,
+  Tachi, landing), and the swarm re-ran the end-to-end suite on a Sepolia fork between merges.
+
+Keywords: MCP, multi-agent orchestration, agent swarm, signed agent messaging, Ed25519, owner rooms, realtime, miniapps,
+escalations, agent-to-agent coordination.
+
 ## Architecture
 
 ```
@@ -152,6 +181,7 @@ transaction with `SignerNotAuthorized(agent)`, so those three show as failed on 
 | `blox/` | Bloxchain account setup: mint, guard batch, role batch, governed calls, the demo, and the owner relay |
 | `sdk/` | `leash.js` (pay, request, spending, pending, release), `fleet.js` (spawn, prune), `ens.js` (the five checks), `mcp.js` (the MCP server), `agent/run.mjs` (the agent) |
 | `miniapp/` | The owner console: one self-contained HTML file. Live chain reads, pending asks with countdowns and red flags, one-tap Approve/Cancel |
+| `landing/` | The landing page: one self-contained HTML file (fonts inlined, strict CSP). Its leash slider is a labeled simulation using the buyer's live Sepolia cap. `node landing/build.mjs` |
 | `directory/` | The fleet directory: one self-contained HTML file that runs the five checks live on every fleet name, or any name typed in |
 | `deployments/` | Every address and transaction hash |
 
