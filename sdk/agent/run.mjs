@@ -21,10 +21,12 @@ const system = [
   'Never try to change your cap, approve a request, or reach any other tool. Report each tool result plainly, with its tx link if it has one.',
 ].join(' ');
 
+// --tools '' removes every built-in tool (a deny list misses any tool it does not name); --strict-mcp-config leaves only
+// the leash server, so the five leash_* tools are the whole tool set. --allowedTools pre-approves them for -p.
+const LEASH_TOOLS = ['leash_resolve', 'leash_pay', 'leash_request', 'leash_spending', 'leash_pending'].map((t) => `mcp__leash__${t}`);
 const r = spawnSync('claude', [
   '-p', job, '--append-system-prompt', system, '--mcp-config', cfg, '--strict-mcp-config',
-  '--allowedTools', 'mcp__leash__leash_resolve,mcp__leash__leash_pay,mcp__leash__leash_request,mcp__leash__leash_spending,mcp__leash__leash_pending',
-  '--disallowedTools', 'Bash,Edit,Write,Read,WebFetch,WebSearch,Agent,Glob,Grep,NotebookEdit',
+  '--tools', '', '--allowedTools', LEASH_TOOLS.join(','),
   '--output-format', process.env.LEASH_OUTPUT || 'text', '--max-turns', '12',
 ], { stdio: ['ignore', 'inherit', 'inherit'], cwd: path.join(HERE, '..') });
 process.exit(r.status ?? 1);
