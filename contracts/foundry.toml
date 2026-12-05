@@ -13,3 +13,4 @@ runs = 512
 
 [rpc_endpoints]
 sepolia = "https://rpc.sepolia.ethpandaops.io"
+hedera_testnet = "https://testnet.hashio.io/api"
