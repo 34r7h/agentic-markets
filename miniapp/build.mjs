@@ -1,12 +1,10 @@
 // Builds the owner miniapp into one self-contained index.html: one inline script (viem bundled by esbuild), no
-// importmap, no inline on*= handlers, under 512 KB. Addresses come from deployments/ at build time; no key is read
-// except to derive the team verifier's public address (LEASH_VERIFIERS overrides), which the page flags requests against.
+// importmap, no inline on*= handlers, under 512 KB. Addresses come from deployments/ at build time and no key is read:
+// the known verifiers are the ones each governed account names in deployments/sepolia.json (LEASH_VERIFIERS overrides).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { privateKeyToAccount } from 'viem/accounts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
@@ -17,10 +15,9 @@ const fleet = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia
 
 function verifiers() {
   if (process.env.LEASH_VERIFIERS) return process.env.LEASH_VERIFIERS.split(',').map((s) => s.trim()).filter(Boolean);
-  const f = path.join(os.homedir(), '.config', 'proofpay-ethglobal', 'verifier.key');
-  if (!fs.existsSync(f)) return [];
-  const k = fs.readFileSync(f, 'utf8').trim();
-  return [privateKeyToAccount(k.startsWith('0x') ? k : `0x${k}`).address];
+  const seen = new Map();
+  for (const a of Object.values(dep.leashAccounts || {})) if (a?.verifier) seen.set(a.verifier.toLowerCase(), a.verifier);
+  return [...seen.values()];
 }
 
 const TOKENS = {
