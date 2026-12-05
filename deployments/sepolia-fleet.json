@@ -1,0 +1,34 @@
+{
+  "parent": {
+    "label": "leashed",
+    "resolver": "0x37A06f89C8278544aa6b0b9E148c90Ce676A97F2",
+    "commit_tx": "0xdc09ac65de4dcd7f92768e73a1ea8603761a9451e38bf0ff7d44d29c03f6ca93",
+    "register_tx": "0x747a6f5e1b0897db14a3457750c8fdce0f3776aeda1f5746ade4dbdbaa2f300d",
+    "name": "leashed.eth",
+    "owner": "0xE30A19f737f97DA13745e45b94dC94b4081e6D3b",
+    "registry_tx": "0x955483aa3e002f426e7c8a6796eb2e523fe4a32237ef33aa9de2c382180f8cf1",
+    "registry": "0x05Ba6C73a78e9E311327058449400334B3FC319b",
+    "subregistry_tx": "0x46e2a04565a1a6c9b36e14cbf08c8d48b3d01b8dcc379d1d2408e8750735930d",
+    "parent_tx": "0xd7681d46f067155fd4f7f220abe523233409580e32c81ea02e5622e59a15ccfd",
+    "expiry": "1827993768"
+  },
+  "agents": {
+    "buyer": {
+      "name": "buyer.leashed.eth",
+      "agentKeyFile": "blox-agent.key",
+      "agentKey": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "account": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
+      "agentId": "11697",
+      "registerTx": "0x2d90c4d4aa46c27c046178d81145f1f249717577b0ef1c75cd58053afeed968d",
+      "uriTx": "0x471fa81e17b1502fc9981e9c67e59c30176917f71f9054d04b227fa54a5d6454",
+      "identityTransferTx": "0x4d9bb8e670ea6a3882d505c9d70e728cbb96ec1512481f5aa9e41054dd29f4dd",
+      "subnameTx": "0xefa7dbf8f8bc9f8f42518047589dea837709c286d377a249345ee2ccbb2d2194",
+      "recordsTx": "0x80fc43bbf35db4171cb8ec77f1704bac56f0c2d7d479f88af248ab64f5008540",
+      "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+      "cap": "100000000000000",
+      "decimals": 18,
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "spawnedAt": "2026-12-05T08:06:26.711Z"
+    }
+  }
+}
