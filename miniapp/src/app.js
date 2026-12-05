@@ -1,21 +1,21 @@
 // LEASH owner miniapp. Every number on the page is a live Sepolia read; nothing is simulated. Approve and cancel are
-// the owner's EIP-712 signature from an injected wallet, submitted by the owner relay (blox/owner-relay.mjs).
-// The RPC and the relay are fixed at build time. Only a dev build (LEASH_DEV=1) honours ?rpc= and ?relay=, for an anvil
-// fork: a link that pointed a real owner's console at another RPC or relay could hide a request or ask for a different
-// signature. Whatever the relay returns, the page rebuilds what it expects and refuses to sign anything else.
-import { createPublicClient, createWalletClient, custom, http, formatUnits, parseUnits, parseAbi, getAddress, decodeEventLog } from 'viem';
+// the owner's EIP-712 signature from an injected wallet, submitted by that same wallet: the owner holds a broadcaster
+// seat on each governed account (blox/owner-broadcaster.mjs), so there is no relay, no server and no localhost.
+// The RPC is fixed at build time. Only a dev build (LEASH_DEV=1) honours ?rpc=, for an anvil fork: a link that pointed a
+// real owner's console at another RPC could hide a request or ask for a different signature. Whatever the account's view
+// functions return, the page checks it against the call it expects and refuses to sign anything else.
+import { createPublicClient, createWalletClient, custom, http, formatUnits, parseUnits, parseAbi, getAddress, decodeEventLog, keccak256, toHex } from 'viem';
 import { sepolia } from 'viem/chains';
 
 const D = __LEASH__;
 const q = new URLSearchParams(location.search);
 const RPC = (D.dev && q.get('rpc')) || D.rpc;
-const RELAY = ((D.dev && q.get('relay')) || D.relay).replace(/\/$/, '');
 const SCAN = 'https://sepolia.etherscan.io';
 const pub = createPublicClient({ chain: sepolia, transport: http(RPC, { batch: { wait: 16 } }) });
 const STATUS = ['NONE', 'PENDING', 'APPROVED', 'CANCELLED', 'EXPIRED'];
 const repAbi = parseAbi(['function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)']);
 const erc20 = parseAbi(['function balanceOf(address) view returns (uint256)']);
-const ownerAbi = parseAbi(['function owner() view returns (address)']);
+const ownerAbi = parseAbi(['function owner() view returns (address)', 'function getBroadcasters() view returns (address[])']);
 const guardEvents = parseAbi(['event TransactionEvent(uint256 indexed txId, bytes4 indexed functionHash, uint8 status, address indexed requester, address target, bytes32 operationType, bytes32 resultHash)']);
 const FAILED = 6;
 const SELECTOR_NAMES = { '0x': 'call' };
@@ -235,31 +235,6 @@ function renderWallet() {
     : h('button', { class: 'primary small', type: 'button', onclick: () => connect().catch((e) => toast(e.shortMessage || e.message, 'error')) }, 'Connect wallet'));
 }
 
-async function relay(path, body) {
-  let r;
-  try {
-    r = await fetch(`${RELAY}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  } catch {
-    throw new Error(`Owner relay unreachable at ${RELAY}: run "node blox/owner-relay.mjs" on the owner's machine.`);
-  }
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `relay ${r.status}`);
-  return j;
-}
-
-// The relay sends uint values as decimal strings; viem's typed-data encoder wants bigints back.
-function reviveTyped(td) {
-  const fix = (type, v) => {
-    if (type.endsWith(']')) return v.map((x) => fix(type.slice(0, type.lastIndexOf('[')), x));
-    if (/^u?int\d*$/.test(type)) return BigInt(v);
-    if (td.types[type]) return Object.fromEntries(td.types[type].map((f) => [f.name, fix(f.type, v[f.name])]));
-    return v;
-  };
-  const types = { ...td.types };
-  delete types.EIP712Domain;
-  return { domain: td.domain, types, primaryType: td.primaryType, message: fix(td.primaryType, td.message) };
-}
-
 // What the owner is about to sign, checked field by field against what this page expects: the account's own EIP-712
 // domain on Sepolia, a call from the owner to LeashPolicy's approve(id) or cancel(id), no value and no payment.
 const SELECTOR = { approve: '0xb759f954', cancel: '0x40e58ee5' };
@@ -285,30 +260,99 @@ function checkTyped(td, { account, action, id, owner }) {
     lc(mp.handlerContract) !== lc(account) && 'handler',
     lc(mp.signer) !== lc(owner) && 'signer',
   ].filter(Boolean);
-  if (bad.length) throw new Error(`The relay asked for a signature that does not match ${action} #${id} (${bad.join(', ')}). Nothing was signed.`);
+  if (bad.length) throw new Error(`The account returned a call that does not match ${action} #${id} (${bad.join(', ')}). Nothing was signed.`);
 }
+
+// The governed call the owner signs: LeashPolicy.approve(id) or cancel(id), under the operation name the account's guard
+// registered for it. The account's own view functions build the meta-transaction; checkTyped holds it to that call.
+const OP = { approve: 'LEASH_APPROVE', cancel: 'LEASH_CANCEL' };
+// Bloxchain's requestAndApproveExecution handler and its SIGN_META_REQUEST_AND_APPROVE action (TxAction 3), and the
+// EIP-712 types every Bloxchain account verifies (EngineBlox's MetaTxRecord: txId, params, payment).
+const REQUEST_AND_APPROVE = '0xde0df793';
+const SIGN_META_REQUEST_AND_APPROVE = 3;
+const COMPLETED = 5;
+const META_TYPES = {
+  MetaTransaction: [{ name: 'txRecord', type: 'MetaTxRecord' }, { name: 'params', type: 'MetaTxParams' }, { name: 'data', type: 'bytes' }],
+  MetaTxRecord: [{ name: 'txId', type: 'uint256' }, { name: 'params', type: 'TxParams' }, { name: 'payment', type: 'PaymentDetails' }],
+  TxParams: [
+    { name: 'requester', type: 'address' }, { name: 'target', type: 'address' }, { name: 'value', type: 'uint256' }, { name: 'gasLimit', type: 'uint256' },
+    { name: 'operationType', type: 'bytes32' }, { name: 'executionSelector', type: 'bytes4' }, { name: 'executionParams', type: 'bytes' },
+  ],
+  MetaTxParams: [
+    { name: 'chainId', type: 'uint256' }, { name: 'nonce', type: 'uint256' }, { name: 'handlerContract', type: 'address' }, { name: 'handlerSelector', type: 'bytes4' },
+    { name: 'action', type: 'uint8' }, { name: 'deadline', type: 'uint256' }, { name: 'maxGasPrice', type: 'uint256' }, { name: 'signer', type: 'address' },
+  ],
+  PaymentDetails: [{ name: 'recipient', type: 'address' }, { name: 'nativeTokenAmount', type: 'uint256' }, { name: 'erc20TokenAddress', type: 'address' }, { name: 'erc20TokenAmount', type: 'uint256' }],
+};
+const pick = (o, fields) => Object.fromEntries(fields.map((f) => [f.name, o[f.name]]));
+function typedFor(unsigned, account, version) {
+  const r = unsigned.txRecord;
+  return {
+    domain: { name: 'Bloxchain', version, chainId: Number(unsigned.params.chainId), verifyingContract: account },
+    types: META_TYPES,
+    primaryType: 'MetaTransaction',
+    message: {
+      txRecord: { txId: r.txId, params: pick(r.params, META_TYPES.TxParams), payment: pick(r.payment, META_TYPES.PaymentDetails) },
+      params: { ...pick(unsigned.params, META_TYPES.MetaTxParams), action: Number(unsigned.params.action) },
+      data: unsigned.data ?? '0x',
+    },
+  };
+}
+// Accounts minted before protocolVersion() existed verify against "1.0.0"; a revert means exactly that.
+async function protocolVersion(account) {
+  try { return await pub.readContract({ address: account, abi: D.guardAbi, functionName: 'protocolVersion' }); } catch (e) {
+    if (/revert|returned no data|zero data/i.test(`${e.shortMessage} ${e.message}`)) return '1.0.0';
+    throw e;
+  }
+}
+// Measured on Sepolia: approve with swap and escrow 2,233,863 gas, cancel 1,199,750. A call estimating above this is not ours.
+const MAX_GAS = 4_000_000n;
 
 async function ownerAct(account, action, id, btn) {
   const label = btn.textContent;
   const step = (t) => { btn.textContent = t; };
+  btn.disabled = true;
   try {
     const from = wallet.address || (await connect());
     if (!from) return;
     step('Preparing…');
-    const owner = await pub.readContract({ address: account, abi: ownerAbi, functionName: 'owner' });
+    const [owner, seats] = await Promise.all([
+      pub.readContract({ address: account, abi: ownerAbi, functionName: 'owner' }),
+      pub.readContract({ address: account, abi: ownerAbi, functionName: 'getBroadcasters' }),
+    ]);
     if (lc(from) !== lc(owner)) throw new Error(`Only the owner ${short(owner)} can ${action}; this wallet is ${short(from)}.`);
-    const p = await relay('/prepare', { account, action, id: String(id) });
-    checkTyped(p.typedData, { account, action, id, owner });
-    step('Sign in wallet…');
+    if (!seats.some((s) => lc(s) === lc(owner))) throw new Error(`${short(account)} does not let its owner submit yet: run node blox/owner-broadcaster.mjs ${account} once.`);
     const client = createWalletClient({ account: from, chain: sepolia, transport: custom(eth()) });
-    const signature = await client.signTypedData({ account: from, ...reviveTyped(p.typedData) });
+    const read = (functionName, args) => pub.readContract({ address: account, abi: D.guardAbi, functionName, args });
+    const metaTxParams = await read('createMetaTxParams', [account, REQUEST_AND_APPROVE, SIGN_META_REQUEST_AND_APPROVE, 3600n, 0n, owner]);
+    const word = `0x${BigInt(id).toString(16).padStart(64, '0')}`;
+    const [unsigned, version] = await Promise.all([
+      read('generateUnsignedMetaTransactionForNew', [owner, D.policy, 0n, 0n, keccak256(toHex(OP[action])), SELECTOR[action], word, metaTxParams]),
+      protocolVersion(account),
+    ]);
+    const typed = typedFor(unsigned, account, version);
+    checkTyped(typed, { account, action, id, owner });
+    step('Sign in wallet…');
+    const signature = await client.signTypedData({ account: from, ...typed });
+    const metaTx = { ...unsigned, signature };
     step('Submitting…');
-    const r = await relay('/submit', { key: p.key, signature });
-    toast(action === 'approve' ? `Request #${id} approved: the escrow is funded.` : `Request #${id} cancelled.`, 'ok', r.hash);
+    const call = { address: account, abi: D.guardAbi, functionName: 'requestAndApproveExecution', args: [metaTx], account: from };
+    const gas = (await pub.estimateContractGas(call)) * 125n / 100n;
+    if (gas > MAX_GAS) throw new Error(`The ${action} would need ${gas} gas, more than this call ever takes. Nothing was sent.`);
+    const hash = await client.writeContract({ ...call, chain: sepolia, gas });
+    step('Confirming…');
+    const receipt = await pub.waitForTransactionReceipt({ hash });
+    const done = receipt.status === 'success' && receipt.logs.some((l) => {
+      if (lc(l.address) !== lc(account)) return false;
+      try { const e = decodeEventLog({ abi: guardEvents, data: l.data, topics: l.topics }); return Number(e.args.status) === COMPLETED; } catch { return false; }
+    });
+    if (!done) throw Object.assign(new Error(`The ${action} landed but the guard refused its inner call; nothing moved.`), { hash });
+    toast(action === 'approve' ? `Request #${id} approved: the escrow is funded.` : `Request #${id} cancelled.`, 'ok', hash);
     await refresh();
   } catch (e) {
-    toast(e.shortMessage || e.details || e.message, 'error');
+    toast(e.shortMessage || e.details || e.message, 'error', e.hash);
   } finally {
+    btn.disabled = false;
     step(label);
   }
 }
