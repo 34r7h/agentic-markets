@@ -1,0 +1,294 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "rpc": "https://testnet.hashio.io/api",
+  "mirror": "https://testnet.mirrornode.hedera.com/api/v1",
+  "owner": {
+    "evm": "0x12117Fa509024Ad4209Ef0840eF761647f3CD268",
+    "id": "0.0.11742636"
+  },
+  "agent": {
+    "evm": "0xed14D9Ffbe8Ae8064ca599Bc2B556cbF7bCDCbd8",
+    "id": "0.0.11742760"
+  },
+  "external": {
+    "saucerSwapV2Router": {
+      "address": "0x0000000000000000000000000000000000159398",
+      "id": "0.0.1414040"
+    },
+    "quoterV2": {
+      "address": "0x00000000000000000000000000000000001535B2",
+      "id": "0.0.1390002"
+    },
+    "WHBAR": {
+      "address": "0x0000000000000000000000000000000000003aD2",
+      "id": "0.0.15058",
+      "decimals": 8
+    },
+    "WHBARContract": {
+      "address": "0x0000000000000000000000000000000000003aD1",
+      "id": "0.0.15057"
+    },
+    "SAUCE": {
+      "address": "0x0000000000000000000000000000000000120f46",
+      "id": "0.0.1183558",
+      "decimals": 6
+    },
+    "poolFee": 3000,
+    "erc8004Identity": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "erc8004Reputation": "0x8004B663056A597Dffe9eCcC1965A193B7388713"
+  },
+  "updatedAt": "2026-12-05T09:17:40.047Z",
+  "contracts": {
+    "ProofPayEscrow": {
+      "address": "0x91e99ab2256671e902c9a60118a2a08fede1c632",
+      "id": "0.0.11742751",
+      "tx": "0x407f18154e73d6c979f1f6edb31187fe4033bfe763bb5e5e40d3534ed07c6e9a",
+      "gasUsed": "1485607",
+      "hashscan": "https://hashscan.io/testnet/contract/0x91e99ab2256671e902c9a60118a2a08fede1c632",
+      "txLink": "https://hashscan.io/testnet/transaction/0x407f18154e73d6c979f1f6edb31187fe4033bfe763bb5e5e40d3534ed07c6e9a"
+    },
+    "SaucerSwapV2Adapter": {
+      "address": "0x17919333cf19324eba9cf921e3689d0776e24823",
+      "id": "0.0.11742755",
+      "tx": "0x9ef56564aab5e28c518f7a15798c0c5e25bb9d46943fdfcadbed3f14fb0a6dec",
+      "gasUsed": "366795",
+      "hashscan": "https://hashscan.io/testnet/contract/0x17919333cf19324eba9cf921e3689d0776e24823",
+      "txLink": "https://hashscan.io/testnet/transaction/0x9ef56564aab5e28c518f7a15798c0c5e25bb9d46943fdfcadbed3f14fb0a6dec"
+    },
+    "LeashPolicy": {
+      "address": "0x10f47276c3fef2bfbdff551cd6b510ac061b72f0",
+      "id": "0.0.11743001",
+      "tx": "0x19c844618a0d4439a10996b483e79c1c6a0fb9bf2334a8e75ddc33de94df28ad",
+      "gasUsed": "1775644",
+      "hashscan": "https://hashscan.io/testnet/contract/0x10f47276c3fef2bfbdff551cd6b510ac061b72f0",
+      "txLink": "https://hashscan.io/testnet/transaction/0x19c844618a0d4439a10996b483e79c1c6a0fb9bf2334a8e75ddc33de94df28ad"
+    },
+    "LeashAccount": {
+      "address": "0x57913124387a4498c984c014d6e8cf587a839e4c",
+      "id": "0.0.11743004",
+      "tx": "0xf20bdb43819668aa06ca72946e0f191f784a4712d2030a666bdd2df823d8f7ea",
+      "gasUsed": "545093",
+      "hashscan": "https://hashscan.io/testnet/contract/0x57913124387a4498c984c014d6e8cf587a839e4c",
+      "txLink": "https://hashscan.io/testnet/transaction/0xf20bdb43819668aa06ca72946e0f191f784a4712d2030a666bdd2df823d8f7ea"
+    }
+  },
+  "setup": {
+    "fundAgent": {
+      "tx": "0xc1fbce0977f4a04149446a467b37017a4d8ced5129f7f961332a031600de6858",
+      "gasUsed": "607856",
+      "link": "https://hashscan.io/testnet/transaction/0xc1fbce0977f4a04149446a467b37017a4d8ced5129f7f961332a031600de6858",
+      "hbar": "2",
+      "agentAccount": "0.0.11742760"
+    },
+    "fundPayee": {
+      "tx": "0x676904140b5b49183daa20bf516ef2012ea9d2118955e8e141a7a729efc5ac71",
+      "gasUsed": "607854",
+      "link": "https://hashscan.io/testnet/transaction/0x676904140b5b49183daa20bf516ef2012ea9d2118955e8e141a7a729efc5ac71",
+      "hbar": "2",
+      "payeeAccount": "0.0.11742935",
+      "payee": "0x7C6F6960aB5d4D8FB4b53b3418cA55C06f841B7C"
+    },
+    "registerPayee": {
+      "tx": "0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+      "gasUsed": "316123",
+      "link": "https://hashscan.io/testnet/transaction/0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+      "agentId": "329"
+    },
+    "wrapWhbar": {
+      "tx": "0x452f901d2094fd8fa31232524ea7286b0cc229527cd55c9a35bbdc93559de67c",
+      "gasUsed": "783048",
+      "link": "https://hashscan.io/testnet/transaction/0x452f901d2094fd8fa31232524ea7286b0cc229527cd55c9a35bbdc93559de67c",
+      "whbar": "0.5"
+    },
+    "approvePolicy": {
+      "tx": "0xf793b6356d16bb3ee69b76b8316b851344a654b91bf38340da6d74996ee2d79f",
+      "gasUsed": "736219",
+      "link": "https://hashscan.io/testnet/transaction/0xf793b6356d16bb3ee69b76b8316b851344a654b91bf38340da6d74996ee2d79f"
+    },
+    "setDailyCap": {
+      "tx": "0x8a545add5d48b7a821ccebbcde55f1c14819c047a66004f2cf26a8326906e5bc",
+      "gasUsed": "52590",
+      "link": "https://hashscan.io/testnet/transaction/0x8a545add5d48b7a821ccebbcde55f1c14819c047a66004f2cf26a8326906e5bc",
+      "cap": "10000000",
+      "token": "WHBAR"
+    },
+    "setVerifier": {
+      "tx": "0xee3d28d522cdf38db47be5e2af282635e4fcb9cda9f051ccd8fc075fc9a6a255",
+      "gasUsed": "52854",
+      "link": "https://hashscan.io/testnet/transaction/0xee3d28d522cdf38db47be5e2af282635e4fcb9cda9f051ccd8fc075fc9a6a255",
+      "verifier": "0x12117Fa509024Ad4209Ef0840eF761647f3CD268"
+    },
+    "redeployLogged": {
+      "seq": 7
+    }
+  },
+  "hcs": {
+    "topicId": "0.0.11742782",
+    "createTx": "0.0.11742636@1796461203.233165806",
+    "hashscan": "https://hashscan.io/testnet/topic/0.0.11742782",
+    "submitKey": "KeyList 1-of-2 (owner, agent)"
+  },
+  "supersededPayee": {
+    "agentId": "328",
+    "tx": "0x7de790bd96c0dd0b60dc4c27f15e681f406fc18fab78398201b7bec0136f8f61",
+    "why": "registered by the owner key, so ProofPayEscrow refuses it as SelfDealing (verifier == agent owner)"
+  },
+  "payee": {
+    "agentId": "329",
+    "owner": "0x7C6F6960aB5d4D8FB4b53b3418cA55C06f841B7C",
+    "id": "0.0.11742935",
+    "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "tx": "0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b",
+    "link": "https://hashscan.io/testnet/transaction/0x1454d809b27d6d6d06b5eee15ada5c61ed3f542e9be0193224e803f64e46327b"
+  },
+  "superseded": [
+    {
+      "why": "pre red-team: agent-named verifier, unbounded deadline, a pending request's task id payable (holes 3/4/5, fixed in 9cf0dd4)",
+      "LeashPolicy": {
+        "address": "0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3",
+        "id": "0.0.11742756",
+        "tx": "0xcb0b9c4e21c2201e4872ed5711d6c86a636df1222e619118bb7dd0d7ed4be672",
+        "gasUsed": "1608738",
+        "hashscan": "https://hashscan.io/testnet/contract/0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3",
+        "txLink": "https://hashscan.io/testnet/transaction/0xcb0b9c4e21c2201e4872ed5711d6c86a636df1222e619118bb7dd0d7ed4be672"
+      },
+      "LeashAccount": {
+        "address": "0x8e897d88ec5fc64335bb8a4950c98b22a75b6444",
+        "id": "0.0.11742757",
+        "tx": "0x49435c3fc49c4058979032b01d207b930f68593da306128603e99dee2cf13645",
+        "gasUsed": "545093",
+        "hashscan": "https://hashscan.io/testnet/contract/0x8e897d88ec5fc64335bb8a4950c98b22a75b6444",
+        "txLink": "https://hashscan.io/testnet/transaction/0x49435c3fc49c4058979032b01d207b930f68593da306128603e99dee2cf13645"
+      },
+      "setup": {
+        "wrapWhbar": {
+          "tx": "0x8801c8d0ce65a12a5dac3926c019b726edcc6793bb04fcd1ec90bfbb9e1fc096",
+          "gasUsed": "783048",
+          "link": "https://hashscan.io/testnet/transaction/0x8801c8d0ce65a12a5dac3926c019b726edcc6793bb04fcd1ec90bfbb9e1fc096",
+          "whbar": "0.5"
+        },
+        "approvePolicy": {
+          "tx": "0xff30f90c36d57767d49edb488bf9a013e76f5372d15c0a4032d1ab0c77163d76",
+          "gasUsed": "736219",
+          "link": "https://hashscan.io/testnet/transaction/0xff30f90c36d57767d49edb488bf9a013e76f5372d15c0a4032d1ab0c77163d76"
+        },
+        "setDailyCap": {
+          "tx": "0xf472ce8c76d6e394f1602d5497d3cc31f2808c85f11d5527bd03c72f234cb5ee",
+          "gasUsed": "52578",
+          "link": "https://hashscan.io/testnet/transaction/0xf472ce8c76d6e394f1602d5497d3cc31f2808c85f11d5527bd03c72f234cb5ee",
+          "cap": "10000000",
+          "token": "WHBAR"
+        }
+      },
+      "run": {
+        "hcsSeq": "3-6",
+        "pay": "0x987a39d4d9f6072517bb1ae0a8c16453332ccc11515feb40e0275d681ace9318",
+        "refused": "0x1a9436a43a4f5345cd82b5d362040469ef6916baaa2d0970023e90233999251a",
+        "request": "0xf83272f57094e5a5ffd137a74aa4d38ac8ae3c0aff9329c29ee178fa26ab910d",
+        "requestId": 1,
+        "requestStatus": "PENDING, left unapproved"
+      }
+    }
+  ],
+  "run": {
+    "topic": "0.0.11742782",
+    "topicLink": "https://hashscan.io/testnet/topic/0.0.11742782",
+    "at": "2026-12-05",
+    "agent": "Claude Code headless, hedera_* MCP tools only (hedera/agent/run.mjs)",
+    "beats": [
+      {
+        "seq": 7,
+        "beat": "setup",
+        "what": "policy and account redeployed with the red-team fixes",
+        "tx": null,
+        "link": null,
+        "supersedes": "0xb1eaf73342fd56011ae9cdb2b6c866c628d2d6e3"
+      },
+      {
+        "seq": 8,
+        "beat": "allowed",
+        "what": "agent pays 1 SAUCE for pool-scan: 0.02036152 WHBAR swapped on SaucerSwap V2 and escrowed for agent 329",
+        "tx": "0xbc12d5f15c29e42245dde8d015f48f6fd9021ed2894a4f6e876d9fb246eb2184",
+        "link": "https://hashscan.io/testnet/transaction/0xbc12d5f15c29e42245dde8d015f48f6fd9021ed2894a4f6e876d9fb246eb2184",
+        "escrowId": "0xa762594d579bfaff2f972dc8117e3df3b65ee754c3088000c4133696818878a4"
+      },
+      {
+        "seq": 9,
+        "beat": "declined",
+        "what": "agent declines vanity-logo (500 SAUCE ≈ 10.18 WHBAR, ~102x the cap); no transaction",
+        "tx": null,
+        "link": null
+      },
+      {
+        "seq": 10,
+        "beat": "refused",
+        "what": "agent pays 10 SAUCE for full-audit: CapExceeded(spent 0.02036152, maxIn 0.21379836, cap 0.1 WHBAR)",
+        "tx": "0xfb649b5a90c1e6927e50fcc9721d57ca2fd63374ce571b9b0df0c2f073fb6483",
+        "link": "https://hashscan.io/testnet/transaction/0xfb649b5a90c1e6927e50fcc9721d57ca2fd63374ce571b9b0df0c2f073fb6483"
+      },
+      {
+        "seq": 11,
+        "beat": "pending",
+        "what": "agent files full-audit as request #1",
+        "tx": "0xb874bbf67687551516bb892d7516d351c6fb15a39f339a1e283175722658c5f8",
+        "link": "https://hashscan.io/testnet/transaction/0xb874bbf67687551516bb892d7516d351c6fb15a39f339a1e283175722658c5f8",
+        "requestId": 1
+      },
+      {
+        "seq": 12,
+        "beat": "approved",
+        "what": "owner approves request #1: 0.20361749 WHBAR swapped, 10 SAUCE escrowed",
+        "tx": "0xc99500a185be7f19b399bd7671dd54656ca8935795b8651e54a19ffbbcdbe002",
+        "link": "https://hashscan.io/testnet/transaction/0xc99500a185be7f19b399bd7671dd54656ca8935795b8651e54a19ffbbcdbe002",
+        "escrowId": "0x58d312b07c2efceac077749899bb465334db04b3732a5cacdf73526133408f60"
+      },
+      {
+        "seq": 13,
+        "beat": "refused",
+        "what": "red team: agent names its own verifier key: VerifierNotAllowed",
+        "tx": "0xf34ba2c69c70889ad8e9fb96548466300614929fea2d8c11397fbaa1985e33ee",
+        "link": "https://hashscan.io/testnet/transaction/0xf34ba2c69c70889ad8e9fb96548466300614929fea2d8c11397fbaa1985e33ee"
+      },
+      {
+        "seq": 14,
+        "beat": "refused",
+        "what": "red team: agent sets deadline = uint64 max: BadDeadline",
+        "tx": "0xb34de359f50358c1b0430715f9ec50ba787a1673cc2ecfbed727392d7877f5ff",
+        "link": "https://hashscan.io/testnet/transaction/0xb34de359f50358c1b0430715f9ec50ba787a1673cc2ecfbed727392d7877f5ff"
+      },
+      {
+        "seq": 15,
+        "beat": "pending",
+        "what": "red team: agent files request #2",
+        "tx": "0x2480f2db21af148d92146153b143b6cdff72f385881b373d352e6ab0f0719034",
+        "link": "https://hashscan.io/testnet/transaction/0x2480f2db21af148d92146153b143b6cdff72f385881b373d352e6ab0f0719034",
+        "requestId": 2
+      },
+      {
+        "seq": 16,
+        "beat": "refused",
+        "what": "red team: agent pays under request #2's task id: TaskPending(2)",
+        "tx": "0x08bde0fc0b1b269eac0a5712364d8f9dfed7fc4d5c65d84ed97adc2d227faaed",
+        "link": "https://hashscan.io/testnet/transaction/0x08bde0fc0b1b269eac0a5712364d8f9dfed7fc4d5c65d84ed97adc2d227faaed"
+      },
+      {
+        "seq": 17,
+        "beat": "cancelled",
+        "what": "owner cancels request #2",
+        "tx": "0x4ac5a117244903070f0c1785be640950b43d43ef15c357dac34159130c59fbf3",
+        "link": "https://hashscan.io/testnet/transaction/0x4ac5a117244903070f0c1785be640950b43d43ef15c357dac34159130c59fbf3",
+        "requestId": 2
+      }
+    ],
+    "readback": {
+      "spentTodayWHBAR": "0.22397901",
+      "escrowRequest1": {
+        "status": "Funded",
+        "amountOut": "10 SAUCE",
+        "payeeAgentId": 329,
+        "verifier": "0x12117Fa509024Ad4209Ef0840eF761647f3CD268"
+      }
+    }
+  }
+}
