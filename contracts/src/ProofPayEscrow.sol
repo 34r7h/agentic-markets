@@ -53,6 +53,8 @@ interface IERC1271 {
 ///         entry written by this contract is therefore backed by a paid, verifier-signed task, so
 ///         getSummary(agentId, [escrow], "proofpay", "") reads reputation that cannot be farmed for free.
 ///         A task the verifier rejects, or one not released by its deadline, refunds the requester.
+///         Escrows are keyed by escrowId = keccak256(requester, taskId): a task id is the requester's own name for
+///         the work, so nobody else can occupy it, and every verifier signature names one requester's escrow.
 contract ProofPayEscrow {
     enum Status { None, Funded, Released, Refunded }
 
@@ -76,18 +78,19 @@ contract ProofPayEscrow {
 
     bytes32 private constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
-    bytes32 public constant RELEASE_TYPEHASH = keccak256("Release(bytes32 taskId,bytes32 resultHash,uint8 score)");
-    bytes32 public constant REJECT_TYPEHASH = keccak256("Reject(bytes32 taskId,bytes32 reasonHash)");
+    bytes32 public constant RELEASE_TYPEHASH = keccak256("Release(bytes32 escrowId,bytes32 resultHash,uint8 score)");
+    bytes32 public constant REJECT_TYPEHASH = keccak256("Reject(bytes32 escrowId,bytes32 reasonHash)");
 
     bytes32 private immutable _domainSeparator;
     uint256 private immutable _chainId;
 
+    /// escrowId => task
     mapping(bytes32 => Task) public tasks;
 
-    event Funded(bytes32 indexed taskId, address indexed requester, uint256 indexed agentId, address token, uint256 amount, address verifier, uint64 deadline);
-    event Released(bytes32 indexed taskId, uint256 indexed agentId, address indexed payee, uint256 amount, bytes32 resultHash, uint8 score);
-    event FeedbackRecorded(bytes32 indexed taskId, uint256 indexed agentId, bool ok);
-    event Refunded(bytes32 indexed taskId, address indexed requester, uint256 amount, bytes32 reasonHash);
+    event Funded(bytes32 indexed escrowId, address indexed requester, uint256 indexed agentId, bytes32 taskId, address token, uint256 amount, address verifier, uint64 deadline);
+    event Released(bytes32 indexed escrowId, uint256 indexed agentId, address indexed payee, uint256 amount, bytes32 resultHash, uint8 score);
+    event FeedbackRecorded(bytes32 indexed escrowId, uint256 indexed agentId, bool ok);
+    event Refunded(bytes32 indexed escrowId, address indexed requester, uint256 amount, bytes32 reasonHash);
 
     error TaskExists();
     error NotFunded();
@@ -98,6 +101,7 @@ contract ProofPayEscrow {
     error TransferFailed();
     error NonceMismatch();
     error InsufficientGas();
+    error SelfDealing();
 
     constructor(IIdentityRegistry identity_, IReputationRegistry reputation_) {
         identity = identity_;
@@ -108,9 +112,13 @@ contract ProofPayEscrow {
 
     // ------------------------------------------------------------------ funding
 
-    /// @notice Lock `amount` of `token` for task `taskId` (requires a prior ERC-20 approve).
-    function fund(bytes32 taskId, address token, uint256 amount, uint256 agentId, address verifier, uint64 deadline) external {
-        _open(taskId, msg.sender, token, amount, agentId, verifier, deadline);
+    /// @notice Lock `amount` of `token` for the caller's task `taskId` (requires a prior ERC-20 approve).
+    /// @return escrowId keccak256(abi.encode(msg.sender, taskId)), the id every later call names.
+    function fund(bytes32 taskId, address token, uint256 amount, uint256 agentId, address verifier, uint64 deadline)
+        external
+        returns (bytes32 escrowId)
+    {
+        escrowId = _open(taskId, msg.sender, token, amount, agentId, verifier, deadline);
         if (!IERC20(token).transferFrom(msg.sender, address(this), amount)) revert TransferFailed();
     }
 
@@ -131,9 +139,9 @@ contract ProofPayEscrow {
         uint8 v,
         bytes32 r,
         bytes32 s
-    ) external {
+    ) external returns (bytes32 escrowId) {
         bytes32 nonce = fundingNonce(taskId, token, amount, agentId, verifier, deadline);
-        _open(taskId, from, token, amount, agentId, verifier, deadline);
+        escrowId = _open(taskId, from, token, amount, agentId, verifier, deadline);
         IERC3009(token).receiveWithAuthorization(from, address(this), amount, validAfter, validBefore, nonce, v, r, s);
     }
 
@@ -146,30 +154,44 @@ contract ProofPayEscrow {
         return keccak256(abi.encode(address(this), block.chainid, taskId, token, amount, agentId, verifier, deadline));
     }
 
-    function _open(bytes32 taskId, address requester, address token, uint256 amount, uint256 agentId, address verifier, uint64 deadline) private {
-        if (tasks[taskId].status != Status.None) revert TaskExists();
+    /// @notice The escrow a requester's task id names.
+    function escrowIdOf(address requester, bytes32 taskId) public pure returns (bytes32) {
+        return keccak256(abi.encode(requester, taskId));
+    }
+
+    function _open(bytes32 taskId, address requester, address token, uint256 amount, uint256 agentId, address verifier, uint64 deadline)
+        private
+        returns (bytes32 escrowId)
+    {
+        escrowId = escrowIdOf(requester, taskId);
+        if (tasks[escrowId].status != Status.None) revert TaskExists();
         if (amount == 0 || token == address(0) || verifier == address(0) || deadline <= block.timestamp) revert BadParams();
-        if (_payee(agentId) == address(0)) revert UnknownAgent();
-        tasks[taskId] = Task(requester, token, amount, agentId, verifier, deadline, Status.Funded);
-        emit Funded(taskId, requester, agentId, token, amount, verifier, deadline);
+        address payee = _payee(agentId);
+        if (payee == address(0)) revert UnknownAgent();
+        // The agent's own owner or wallet can neither pay itself nor approve its own work: reputation from this
+        // escrow always involves a requester and a verifier other than the agent.
+        address agentOwner = _owner(agentId);
+        if (requester == payee || requester == agentOwner || verifier == payee || verifier == agentOwner) revert SelfDealing();
+        tasks[escrowId] = Task(requester, token, amount, agentId, verifier, deadline, Status.Funded);
+        emit Funded(escrowId, requester, agentId, taskId, token, amount, verifier, deadline);
     }
 
     // ------------------------------------------------------------------ settlement
 
-    /// @notice Pay the worker. `signature` is the verifier's EIP-712 Release(taskId, resultHash, score); anyone may
+    /// @notice Pay the worker. `signature` is the verifier's EIP-712 Release(escrowId, resultHash, score); anyone may
     ///         submit it. The payee is the agent's ERC-8004 agentWallet (its owner when no wallet is set).
-    function release(bytes32 taskId, bytes32 resultHash, uint8 score, bytes calldata signature) external {
-        Task storage t = tasks[taskId];
+    function release(bytes32 escrowId, bytes32 resultHash, uint8 score, bytes calldata signature) external {
+        Task storage t = tasks[escrowId];
         if (t.status != Status.Funded) revert NotFunded();
         if (score > 100) revert BadParams();
-        bytes32 digest = _hashTypedData(keccak256(abi.encode(RELEASE_TYPEHASH, taskId, resultHash, score)));
+        bytes32 digest = _hashTypedData(keccak256(abi.encode(RELEASE_TYPEHASH, escrowId, resultHash, score)));
         if (!_validSig(t.verifier, digest, signature)) revert BadSignature();
 
         t.status = Status.Released;
         address payee = _payee(t.agentId);
         if (payee == address(0)) revert UnknownAgent();
         if (!IERC20(t.token).transfer(payee, t.amount)) revert TransferFailed();
-        emit Released(taskId, t.agentId, payee, t.amount, resultHash, score);
+        emit Released(escrowId, t.agentId, payee, t.amount, resultHash, score);
 
         // Reputation is recorded best-effort: a registry fault never blocks a payment the verifier approved.
         // The gas for it is not optional, though: a release sent with too little gas to try it reverts.
@@ -178,30 +200,30 @@ contract ProofPayEscrow {
         try reputation.giveFeedback{gas: FEEDBACK_GAS}(t.agentId, int128(uint128(score)), 0, FEEDBACK_TAG, "verified-task", "", "", resultHash) {
             ok = true;
         } catch {}
-        emit FeedbackRecorded(taskId, t.agentId, ok);
+        emit FeedbackRecorded(escrowId, t.agentId, ok);
     }
 
-    /// @notice Refund the requester early on the verifier's EIP-712 Reject(taskId, reasonHash).
-    function reject(bytes32 taskId, bytes32 reasonHash, bytes calldata signature) external {
-        Task storage t = tasks[taskId];
+    /// @notice Refund the requester early on the verifier's EIP-712 Reject(escrowId, reasonHash).
+    function reject(bytes32 escrowId, bytes32 reasonHash, bytes calldata signature) external {
+        Task storage t = tasks[escrowId];
         if (t.status != Status.Funded) revert NotFunded();
-        bytes32 digest = _hashTypedData(keccak256(abi.encode(REJECT_TYPEHASH, taskId, reasonHash)));
+        bytes32 digest = _hashTypedData(keccak256(abi.encode(REJECT_TYPEHASH, escrowId, reasonHash)));
         if (!_validSig(t.verifier, digest, signature)) revert BadSignature();
-        _refund(taskId, t, reasonHash);
+        _refund(escrowId, t, reasonHash);
     }
 
     /// @notice After the deadline, anyone may return an unreleased payment to its requester.
-    function refundExpired(bytes32 taskId) external {
-        Task storage t = tasks[taskId];
+    function refundExpired(bytes32 escrowId) external {
+        Task storage t = tasks[escrowId];
         if (t.status != Status.Funded) revert NotFunded();
         if (block.timestamp <= t.deadline) revert TooEarly();
-        _refund(taskId, t, bytes32(0));
+        _refund(escrowId, t, bytes32(0));
     }
 
-    function _refund(bytes32 taskId, Task storage t, bytes32 reasonHash) private {
+    function _refund(bytes32 escrowId, Task storage t, bytes32 reasonHash) private {
         t.status = Status.Refunded;
         if (!IERC20(t.token).transfer(t.requester, t.amount)) revert TransferFailed();
-        emit Refunded(taskId, t.requester, t.amount, reasonHash);
+        emit Refunded(escrowId, t.requester, t.amount, reasonHash);
     }
 
     // ------------------------------------------------------------------ views + helpers
@@ -210,16 +232,24 @@ contract ProofPayEscrow {
         return block.chainid == _chainId ? _domainSeparator : _buildDomainSeparator();
     }
 
-    function releaseDigest(bytes32 taskId, bytes32 resultHash, uint8 score) external view returns (bytes32) {
-        return _hashTypedData(keccak256(abi.encode(RELEASE_TYPEHASH, taskId, resultHash, score)));
+    function releaseDigest(bytes32 escrowId, bytes32 resultHash, uint8 score) external view returns (bytes32) {
+        return _hashTypedData(keccak256(abi.encode(RELEASE_TYPEHASH, escrowId, resultHash, score)));
     }
 
-    function rejectDigest(bytes32 taskId, bytes32 reasonHash) external view returns (bytes32) {
-        return _hashTypedData(keccak256(abi.encode(REJECT_TYPEHASH, taskId, reasonHash)));
+    function rejectDigest(bytes32 escrowId, bytes32 reasonHash) external view returns (bytes32) {
+        return _hashTypedData(keccak256(abi.encode(REJECT_TYPEHASH, escrowId, reasonHash)));
     }
 
     function payeeOf(uint256 agentId) external view returns (address) {
         return _payee(agentId);
+    }
+
+    function _owner(uint256 agentId) private view returns (address) {
+        try identity.ownerOf(agentId) returns (address o) {
+            return o;
+        } catch {
+            return address(0);
+        }
     }
 
     function _payee(uint256 agentId) private view returns (address) {

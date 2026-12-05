@@ -66,11 +66,11 @@ contract CeloForkTest is Test {
         bytes32 task = keccak256("handoff:fork:1");
         vm.startPrank(requester);
         IUSDC(USDC).approve(address(esc), 25e6);
-        esc.fund(task, USDC, 25e6, agentId, verifier, uint64(block.timestamp + 1 days));
+        bytes32 id = esc.fund(task, USDC, 25e6, agentId, verifier, uint64(block.timestamp + 1 days));
         vm.stopPrank();
 
         bytes32 result = keccak256("deliverable");
-        esc.release(task, result, 95, _sign(verifierPk, esc.releaseDigest(task, result, 95)));
+        esc.release(id, result, 95, _sign(verifierPk, esc.releaseDigest(id, result, 95)));
         assertEq(IUSDC(USDC).balanceOf(worker), 25e6);
 
         address[] memory clients = new address[](1);
@@ -100,7 +100,8 @@ contract CeloForkTest is Test {
         esc.fundWithAuthorization(task, USDC, requester, 10e6, agentId, makeAddr("evilVerifier"), deadline, 0, block.timestamp + 1 hours, v, r, s);
 
         vm.prank(makeAddr("relayer"));
-        esc.fundWithAuthorization(task, USDC, requester, 10e6, agentId, verifier, deadline, 0, block.timestamp + 1 hours, v, r, s);
+        bytes32 id = esc.fundWithAuthorization(task, USDC, requester, 10e6, agentId, verifier, deadline, 0, block.timestamp + 1 hours, v, r, s);
+        assertEq(id, esc.escrowIdOf(requester, task), "the escrow belongs to the signer, whoever relays");
         assertEq(IUSDC(USDC).balanceOf(address(esc)), 10e6);
         assertEq(IUSDC(USDC).balanceOf(requester), 90e6);
     }

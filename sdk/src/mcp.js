@@ -6,7 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { parseUnits, formatUnits, isHex } from 'viem';
 import { fromEnv } from './config.js';
-import { taskIdFor, resultHashOf } from './client.js';
+import { taskIdFor, escrowIdOf, resultHashOf } from './client.js';
 
 const json = (v) => ({ content: [{ type: 'text', text: JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x), 2) }] });
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: e.shortMessage || e.message || String(e) }] });
@@ -15,10 +15,16 @@ const wrap = (fn) => async (a) => { try { return json(await fn(a)); } catch (e) 
 const bytes32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const taskRef = {
-  task_id: bytes32.optional().describe('on-chain task id (bytes32)'),
+  task_id: bytes32.optional().describe('the requester\'s task id (bytes32)'),
   task_ref: z.string().optional().describe('an off-chain reference hashed to the task id, e.g. "handoff:<task uuid>"'),
 };
-const resolveId = ({ task_id, task_ref }) => {
+// Settlement names one requester's escrow: escrow_id, or the task with the requester who funded it.
+const escrowRef = {
+  escrow_id: bytes32.optional().describe('the escrow id proofpay_fund returned: keccak256(requester, task id)'),
+  ...taskRef,
+  requester: address.optional().describe('who funded the task (with task_id or task_ref)'),
+};
+const resolveTask = ({ task_id, task_ref }) => {
   if (task_id) return task_id;
   if (task_ref) return taskIdFor(task_ref);
   throw new Error('give task_id or task_ref');
@@ -34,10 +40,17 @@ const fundArgs = {
 
 export function buildServer(pp) {
   const server = new McpServer({ name: 'celo-proofpay', version: '0.1.0' });
+  // signerDefault: a read or refund may mean the signer's own escrow; a verifier's signature never guesses.
+  const resolveId = (a, signerDefault = false) => {
+    if (a.escrow_id) return a.escrow_id;
+    const requester = a.requester || (signerDefault ? pp.account?.address : undefined);
+    if (!requester) throw new Error('give escrow_id, or task_id/task_ref with requester');
+    return escrowIdOf(requester, resolveTask(a));
+  };
   const funding = (a) => {
     const t = pp.token(a.token);
     return {
-      taskId: resolveId(a), token: a.token, amount: parseUnits(a.amount, t.decimals), agentId: BigInt(a.agent_id),
+      taskId: resolveTask(a), token: a.token, amount: parseUnits(a.amount, t.decimals), agentId: BigInt(a.agent_id),
       verifier: a.verifier, deadline: BigInt(Math.floor(Date.now() / 1000) + Math.round(a.deadline_hours * 3600)),
     };
   };
@@ -45,12 +58,12 @@ export function buildServer(pp) {
   server.registerTool('proofpay_info', { description: 'Network, escrow, registries, tokens and the signer address this server uses.', inputSchema: {} },
     wrap(async () => ({ network: pp.network, chainId: pp.chain.id, escrow: pp.escrow, identity: pp.net.identity, reputation: pp.net.reputation, tokens: pp.net.tokens, signer: pp.account?.address ?? null })));
 
-  server.registerTool('proofpay_task_id', { description: 'The bytes32 escrow task id for an off-chain reference.', inputSchema: { ref: z.string() } },
-    wrap(async ({ ref }) => ({ ref, taskId: taskIdFor(ref) })));
+  server.registerTool('proofpay_task_id', { description: 'The bytes32 task id for an off-chain reference, and with requester its escrow id.', inputSchema: { ref: z.string(), requester: address.optional() } },
+    wrap(async ({ ref, requester }) => ({ ref, taskId: taskIdFor(ref), ...(requester ? { escrowId: escrowIdOf(requester, taskIdFor(ref)) } : {}) })));
 
-  server.registerTool('proofpay_get_task', { description: 'Read an escrowed task: requester, token, amount, worker agentId, verifier, deadline, status (None|Funded|Released|Refunded).', inputSchema: taskRef },
+  server.registerTool('proofpay_get_task', { description: 'Read an escrow: requester, token, amount, worker agentId, verifier, deadline, status (None|Funded|Released|Refunded). Without escrow_id or requester, reads the signer\'s own task.', inputSchema: escrowRef },
     wrap(async (a) => {
-      const t = await pp.getTask(resolveId(a));
+      const t = await pp.getTask(resolveId(a, true));
       let amountFormatted;
       try { amountFormatted = formatUnits(t.amount, pp.token(t.token).decimals); } catch {}
       return { ...t, amountFormatted };
@@ -62,11 +75,17 @@ export function buildServer(pp) {
   server.registerTool('proofpay_payee', { description: 'Where a release to this agent pays: its ERC-8004 agentWallet, else its owner.', inputSchema: { agent_id: z.string() } },
     wrap(async ({ agent_id }) => ({ agentId: agent_id, payee: await pp.payeeOf(agent_id) })));
 
+  server.registerTool('proofpay_self_agent', { description: 'Self Agent ID check: is this Self agent backed by a fresh human passport proof? With other_self_agent_id, also whether both prove the same human (a requester and its verifier should not).', inputSchema: { self_agent_id: z.string(), other_self_agent_id: z.string().optional() } },
+    wrap(async ({ self_agent_id, other_self_agent_id }) => ({
+      ...(await pp.selfAgent(self_agent_id)),
+      ...(other_self_agent_id ? { sameHuman: await pp.sameHuman(self_agent_id, other_self_agent_id) } : {}),
+    })));
+
   server.registerTool('proofpay_register_agent', { description: 'Register an ERC-8004 agent identity owned by the signer (its wallet becomes the payee).', inputSchema: { agent_uri: z.string().describe('URL of the agent registration JSON') } },
     wrap(async ({ agent_uri }) => pp.registerAgent(agent_uri)));
 
   server.registerTool('proofpay_fund', { description: 'Lock a stablecoin payment for one task (approves the escrow first when needed). The money moves only on the verifier\'s signature, or back to the signer on rejection or after the deadline.', inputSchema: fundArgs },
-    wrap(async (a) => { const f = funding(a); return { taskId: f.taskId, ...(await pp.fund(f)) }; }));
+    wrap(async (a) => { const f = funding(a); return { taskId: f.taskId, ...(await pp.fund(f)) }; })); // returns escrowId
 
   server.registerTool('proofpay_sign_funding_authorization', { description: 'Gasless funding: the requester signs an EIP-3009 authorization bound to this task\'s worker, verifier and deadline. Hand the result to anyone to submit with proofpay_fund_with_authorization.', inputSchema: { ...fundArgs, valid_minutes: z.number().positive().default(60) } },
     wrap(async (a) => pp.signFundingAuthorization({ ...funding(a), validBefore: Math.floor(Date.now() / 1000) + Math.round(a.valid_minutes * 60) })));
@@ -74,28 +93,28 @@ export function buildServer(pp) {
   server.registerTool('proofpay_fund_with_authorization', { description: 'Submit a requester\'s signed funding authorization (the signer here pays the gas only).', inputSchema: { authorization: z.object({ taskId: bytes32, token: address, from: address, amount: z.string(), agentId: z.string(), verifier: address, deadline: z.string(), validAfter: z.string(), validBefore: z.string(), signature: z.string() }) } },
     wrap(async ({ authorization }) => pp.fundWithAuthorization(authorization)));
 
-  server.registerTool('proofpay_sign_release', { description: 'As the task\'s verifier, sign the release of its payment over the result. Give result (hashed for you) or result_hash.', inputSchema: { ...taskRef, result: z.string().optional(), result_hash: bytes32.optional(), score: z.number().int().min(0).max(100) } },
+  server.registerTool('proofpay_sign_release', { description: 'As the escrow\'s verifier, sign the release of its payment over the result. Give result (hashed for you) or result_hash.', inputSchema: { ...escrowRef, result: z.string().optional(), result_hash: bytes32.optional(), score: z.number().int().min(0).max(100) } },
     wrap(async (a) => {
-      const taskId = resolveId(a);
+      const escrowId = resolveId(a);
       const resultHash = a.result_hash || resultHashOf(a.result ?? '');
-      return { taskId, resultHash, score: a.score, signature: await pp.signRelease({ taskId, resultHash, score: a.score }) };
+      return { escrowId, resultHash, score: a.score, signature: await pp.signRelease({ escrowId, resultHash, score: a.score }) };
     }));
 
-  server.registerTool('proofpay_release', { description: 'Submit a verifier\'s release signature: pays the worker\'s wallet and writes ERC-8004 feedback from the escrow.', inputSchema: { ...taskRef, result_hash: bytes32, score: z.number().int().min(0).max(100), signature: z.string().refine(isHex) } },
-    wrap(async (a) => pp.release({ taskId: resolveId(a), resultHash: a.result_hash, score: a.score, signature: a.signature })));
+  server.registerTool('proofpay_release', { description: 'Submit a verifier\'s release signature: pays the worker\'s wallet and writes ERC-8004 feedback from the escrow.', inputSchema: { ...escrowRef, result_hash: bytes32, score: z.number().int().min(0).max(100), signature: z.string().refine(isHex) } },
+    wrap(async (a) => pp.release({ escrowId: resolveId(a), resultHash: a.result_hash, score: a.score, signature: a.signature })));
 
-  server.registerTool('proofpay_sign_reject', { description: 'As the task\'s verifier, sign a rejection that refunds the requester. Give reason (hashed for you) or reason_hash.', inputSchema: { ...taskRef, reason: z.string().optional(), reason_hash: bytes32.optional() } },
+  server.registerTool('proofpay_sign_reject', { description: 'As the escrow\'s verifier, sign a rejection that refunds the requester. Give reason (hashed for you) or reason_hash.', inputSchema: { ...escrowRef, reason: z.string().optional(), reason_hash: bytes32.optional() } },
     wrap(async (a) => {
-      const taskId = resolveId(a);
+      const escrowId = resolveId(a);
       const reasonHash = a.reason_hash || resultHashOf(a.reason ?? '');
-      return { taskId, reasonHash, signature: await pp.signReject({ taskId, reasonHash }) };
+      return { escrowId, reasonHash, signature: await pp.signReject({ escrowId, reasonHash }) };
     }));
 
-  server.registerTool('proofpay_reject', { description: 'Submit a verifier\'s rejection signature: refunds the requester.', inputSchema: { ...taskRef, reason_hash: bytes32, signature: z.string().refine(isHex) } },
-    wrap(async (a) => pp.reject({ taskId: resolveId(a), reasonHash: a.reason_hash, signature: a.signature })));
+  server.registerTool('proofpay_reject', { description: 'Submit a verifier\'s rejection signature: refunds the requester.', inputSchema: { ...escrowRef, reason_hash: bytes32, signature: z.string().refine(isHex) } },
+    wrap(async (a) => pp.reject({ escrowId: resolveId(a), reasonHash: a.reason_hash, signature: a.signature })));
 
-  server.registerTool('proofpay_refund_expired', { description: 'After a task\'s deadline, return its unreleased payment to the requester (anyone may call).', inputSchema: taskRef },
-    wrap(async (a) => pp.refundExpired(resolveId(a))));
+  server.registerTool('proofpay_refund_expired', { description: 'After an escrow\'s deadline, return its unreleased payment to the requester (anyone may call). Without escrow_id or requester, the signer\'s own task.', inputSchema: escrowRef },
+    wrap(async (a) => pp.refundExpired(resolveId(a, true))));
 
   return server;
 }

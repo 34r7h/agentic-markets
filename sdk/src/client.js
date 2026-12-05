@@ -19,6 +19,7 @@ export const NETWORKS = {
     chain: celo,
     identity: '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432',
     reputation: '0x8004BAa17C55a88189AE136b182e5fdA19dE9b63',
+    selfAgentRegistry: '0xaC3DF9ABf80d0F5c020C06B04Cced27763355944',
     tokens: {
       USDC: { address: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C', decimals: 6, eip712: { name: 'USDC', version: '2' } },
     },
@@ -27,6 +28,7 @@ export const NETWORKS = {
     chain: celoSepolia,
     identity: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
     reputation: '0x8004B663056A597Dffe9eCcC1965A193B7388713',
+    selfAgentRegistry: '0x043DaCac8b0771DD5b444bCC88f2f8BBDBEdd379',
     tokens: {
       USDC: { address: '0x01C5C0122039549AD1493B8220cABEdD739BC44E', decimals: 6, eip712: { name: 'USDC', version: '2' } },
     },
@@ -57,9 +59,25 @@ export const reputationAbi = [
   },
 ];
 
+/** The read side of Self Agent ID's registry (an ERC-721 of human-backed agents, proofs from the Self app). */
+export const selfAgentAbi = [
+  { type: 'function', name: 'hasHumanProof', stateMutability: 'view', inputs: [{ type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'isProofFresh', stateMutability: 'view', inputs: [{ type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'sameHuman', stateMutability: 'view', inputs: [{ type: 'uint256' }, { type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'ownerOf', stateMutability: 'view', inputs: [{ type: 'uint256' }], outputs: [{ type: 'address' }] },
+];
+
 /** The escrow task id for an off-chain reference, e.g. taskIdFor('handoff:<task uuid>'). */
 export function taskIdFor(ref) {
   return keccak256(stringToBytes(String(ref)));
+}
+
+/**
+ * The escrow a requester's task id names: keccak256(abi.encode(requester, taskId)). Escrows are keyed by the
+ * pair, so nobody else can occupy or redirect a requester's task id.
+ */
+export function escrowIdOf(requester, taskId) {
+  return keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'bytes32' }], [getAddress(requester), taskId]));
 }
 
 /** A deterministic hash of a result: keccak256 of canonical JSON (sorted keys) or of the raw string. */
@@ -106,6 +124,17 @@ export class ProofPay {
     return hit;
   }
 
+  /**
+   * An escrow id from { escrowId } or { taskId, requester } (requester defaults to this account): every
+   * settlement call names one requester's escrow.
+   */
+  escrowIdFor({ escrowId, taskId, requester } = {}) {
+    if (escrowId) return escrowId;
+    const who = requester || this.account?.address;
+    if (!taskId || !who) throw new Error('give escrowId, or taskId with requester');
+    return escrowIdOf(who, taskId);
+  }
+
   _needWallet() {
     if (!this.wallet) throw new Error('this call signs: construct ProofPay with an account');
     return this.wallet;
@@ -122,11 +151,13 @@ export class ProofPay {
 
   // ---------------------------------------------------------------- reads
 
-  async getTask(taskId) {
+  /** Read an escrow: getTask(escrowId) or getTask({ taskId, requester }). */
+  async getTask(ref) {
+    const escrowId = typeof ref === 'string' ? ref : this.escrowIdFor(ref);
     const [requester, token, amount, agentId, verifier, deadline, status] = await this.public.readContract({
-      address: this.escrow, abi: proofPayAbi, functionName: 'tasks', args: [taskId],
+      address: this.escrow, abi: proofPayAbi, functionName: 'tasks', args: [escrowId],
     });
-    return { taskId, requester, token, amount, agentId, verifier, deadline, status: STATUS[status] };
+    return { escrowId, requester, token, amount, agentId, verifier, deadline, status: STATUS[status] };
   }
 
   payeeOf(agentId) {
@@ -142,6 +173,24 @@ export class ProofPay {
     return { agentId: BigInt(agentId), count, average: Number(value) / 10 ** decimals, client: this.escrow };
   }
 
+  // ---------------------------------------------------------------- Self Agent ID
+
+  /**
+   * Whether a Self Agent ID is backed by a human's passport proof, and whether that proof is fresh. A verifier
+   * can require this of itself, and a requester of the verifier, before money moves.
+   */
+  async selfAgent(selfAgentId) {
+    const id = BigInt(selfAgentId);
+    const read = (functionName, args = [id]) => this.public.readContract({ address: this.net.selfAgentRegistry, abi: selfAgentAbi, functionName, args });
+    const [hasHumanProof, isProofFresh, owner] = await Promise.all([read('hasHumanProof'), read('isProofFresh'), read('ownerOf').catch(() => null)]);
+    return { selfAgentId: id, owner, hasHumanProof, isProofFresh, humanBacked: hasHumanProof && isProofFresh };
+  }
+
+  /** True when two Self Agent IDs prove the same human: e.g. a requester's and a verifier's, which should differ. */
+  sameHuman(a, b) {
+    return this.public.readContract({ address: this.net.selfAgentRegistry, abi: selfAgentAbi, functionName: 'sameHuman', args: [BigInt(a), BigInt(b)] });
+  }
+
   // ---------------------------------------------------------------- identity
 
   /** Register an ERC-8004 agent owned by this account; returns { agentId, hash }. */
@@ -155,14 +204,14 @@ export class ProofPay {
 
   // ---------------------------------------------------------------- funding
 
-  /** Approve (if needed) and lock `amount` (base units) for a task. */
+  /** Approve (if needed) and lock `amount` (base units) for this account's task; returns { hash, escrowId }. */
   async fund({ taskId, token = 'USDC', amount, agentId, verifier, deadline }) {
     const t = this.token(token);
     const owner = this.account.address;
     const allowance = await this.public.readContract({ address: t.address, abi: erc20Abi, functionName: 'allowance', args: [owner, this.escrow] });
     if (allowance < BigInt(amount)) await this._write(t.address, erc20Abi, 'approve', [this.escrow, BigInt(amount)]);
     const r = await this._write(this.escrow, proofPayAbi, 'fund', [taskId, t.address, BigInt(amount), BigInt(agentId), getAddress(verifier), BigInt(deadline)]);
-    return { hash: r.transactionHash };
+    return { hash: r.transactionHash, escrowId: escrowIdOf(owner, taskId) };
   }
 
   /** The EIP-3009 nonce binding a funding authorization to one task's worker, verifier and deadline. */
@@ -199,14 +248,14 @@ export class ProofPay {
     };
   }
 
-  /** Submit a requester's signed funding authorization (any account pays the gas). */
+  /** Submit a requester's signed funding authorization (any account pays the gas); the escrow is the signer's. */
   async fundWithAuthorization(auth) {
     const { r, s, v, yParity } = parseSignature(auth.signature);
     const r2 = await this._write(this.escrow, proofPayAbi, 'fundWithAuthorization', [
       auth.taskId, getAddress(auth.token), getAddress(auth.from), BigInt(auth.amount), BigInt(auth.agentId), getAddress(auth.verifier),
       BigInt(auth.deadline), BigInt(auth.validAfter), BigInt(auth.validBefore), Number(v ?? 27n + BigInt(yParity)), r, s,
     ]);
-    return { hash: r2.transactionHash };
+    return { hash: r2.transactionHash, escrowId: escrowIdOf(auth.from, auth.taskId) };
   }
 
   // ---------------------------------------------------------------- settlement
@@ -215,41 +264,52 @@ export class ProofPay {
     return { name: 'ProofPay', version: '1', chainId: this.chain.id, verifyingContract: this.escrow };
   }
 
-  /** Verifier signs Release(taskId, resultHash, score 0-100). The signature can be relayed by anyone. */
-  signRelease({ taskId, resultHash, score }) {
+  /**
+   * Verifier signs Release(escrowId, resultHash, score 0-100). The signature can be relayed by anyone.
+   * Name the escrow as { escrowId } or { taskId, requester }; the verifier is not the requester, so give requester.
+   */
+  async signRelease({ resultHash, score, ...ref }) {
     if (!(score >= 0 && score <= 100)) throw new Error('score must be 0-100');
     return this.account.signTypedData({
       domain: this._domain(),
-      types: { Release: [{ name: 'taskId', type: 'bytes32' }, { name: 'resultHash', type: 'bytes32' }, { name: 'score', type: 'uint8' }] },
+      types: { Release: [{ name: 'escrowId', type: 'bytes32' }, { name: 'resultHash', type: 'bytes32' }, { name: 'score', type: 'uint8' }] },
       primaryType: 'Release',
-      message: { taskId, resultHash, score },
+      message: { escrowId: this._ref(ref), resultHash, score },
     });
   }
 
-  /** Verifier signs Reject(taskId, reasonHash): refunds the requester. */
-  signReject({ taskId, reasonHash }) {
+  /** Verifier signs Reject(escrowId, reasonHash): refunds the requester. */
+  async signReject({ reasonHash, ...ref }) {
     return this.account.signTypedData({
       domain: this._domain(),
-      types: { Reject: [{ name: 'taskId', type: 'bytes32' }, { name: 'reasonHash', type: 'bytes32' }] },
+      types: { Reject: [{ name: 'escrowId', type: 'bytes32' }, { name: 'reasonHash', type: 'bytes32' }] },
       primaryType: 'Reject',
-      message: { taskId, reasonHash },
+      message: { escrowId: this._ref(ref), reasonHash },
     });
   }
 
-  async release({ taskId, resultHash, score, signature }) {
-    const r = await this._write(this.escrow, proofPayAbi, 'release', [taskId, resultHash, score, signature]);
+  // A settlement names an escrow outright or by (taskId, requester); a bare taskId would silently pick this account.
+  _ref(ref) {
+    if (!ref.escrowId && !ref.requester) throw new Error('give escrowId, or taskId with requester');
+    return this.escrowIdFor(ref);
+  }
+
+  async release({ resultHash, score, signature, ...ref }) {
+    const r = await this._write(this.escrow, proofPayAbi, 'release', [this._ref(ref), resultHash, score, signature]);
     const ev = parseEventLogs({ abi: proofPayAbi, logs: r.logs });
     const fb = ev.find((e) => e.eventName === 'FeedbackRecorded');
     return { hash: r.transactionHash, feedbackRecorded: fb ? fb.args.ok : false };
   }
 
-  async reject({ taskId, reasonHash, signature }) {
-    const r = await this._write(this.escrow, proofPayAbi, 'reject', [taskId, reasonHash, signature]);
+  async reject({ reasonHash, signature, ...ref }) {
+    const r = await this._write(this.escrow, proofPayAbi, 'reject', [this._ref(ref), reasonHash, signature]);
     return { hash: r.transactionHash };
   }
 
-  async refundExpired(taskId) {
-    const r = await this._write(this.escrow, proofPayAbi, 'refundExpired', [taskId]);
+  /** refundExpired(escrowId) or refundExpired({ taskId, requester }). */
+  async refundExpired(ref) {
+    const escrowId = typeof ref === 'string' ? ref : this._ref(ref);
+    const r = await this._write(this.escrow, proofPayAbi, 'refundExpired', [escrowId]);
     return { hash: r.transactionHash };
   }
 

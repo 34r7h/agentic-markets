@@ -11,7 +11,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { celo } from 'viem/chains';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { ProofPay, NETWORKS, taskIdFor, resultHashOf, proofPayAbi, proofPayBytecode, HandoffVerifier, handoffTaskRef, handoffResultHash } from '../src/index.js';
+import { ProofPay, NETWORKS, taskIdFor, escrowIdOf, resultHashOf, proofPayAbi, proofPayBytecode, HandoffVerifier, handoffTaskRef, handoffResultHash } from '../src/index.js';
 
 const RUN = process.env.PROOFPAY_E2E === '1';
 const PORT = 20000 + Math.floor(Math.random() * 20000); // a fresh port per run: a previous run's anvil may still be exiting
@@ -55,6 +55,7 @@ before(async () => {
   const mmw = createWalletClient({ chain: celo, transport, account: mm });
   await pub.waitForTransactionReceipt({ timeout: 120_000, hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'configureMinter', args: [mm, parseUnits('1000', 6)] }) });
   await pub.waitForTransactionReceipt({ timeout: 120_000, hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'mint', args: [requester.address, parseUnits('100', 6)] }) });
+  await pub.waitForTransactionReceipt({ timeout: 120_000, hash: await mmw.writeContract({ address: USDC, abi: usdcAbi, functionName: 'mint', args: [relayer.address, parseUnits('10', 6)] }) });
   await testc.stopImpersonatingAccount({ address: mm });
   // Deploy the escrow from the relayer account.
   const w = createWalletClient({ chain: celo, transport, account: relayer });
@@ -66,16 +67,22 @@ before(async () => {
 
 after(() => anvil?.kill('SIGKILL'));
 
+test('an agent cannot fund its own task or name itself verifier', { skip: !RUN }, async () => {
+  await assert.rejects(client(requester).fund({ taskId: taskIdFor('self:1'), amount: 1n, agentId, verifier: worker.address, deadline: soon() }), /SelfDealing/);
+});
+
 test('register, fund, verifier-signed release pays the worker and writes reputation', { skip: !RUN }, async () => {
   assert.equal((await client(worker).payeeOf(agentId)).toLowerCase(), worker.address.toLowerCase());
   const taskId = taskIdFor('demo:1');
   const w0 = await bal(worker.address);
-  await client(requester).fund({ taskId, amount: parseUnits('5', 6), agentId, verifier: verifier.address, deadline: soon() });
-  assert.equal((await client(requester).getTask(taskId)).status, 'Funded');
+  const { escrowId } = await client(requester).fund({ taskId, amount: parseUnits('5', 6), agentId, verifier: verifier.address, deadline: soon() });
+  assert.equal(escrowId, escrowIdOf(requester.address, taskId));
+  assert.equal((await client(requester).getTask({ taskId })).status, 'Funded');
+  await assert.rejects(client(verifier).signRelease({ taskId, resultHash: resultHashOf('x'), score: 1 }), /requester/, 'a verifier never guesses whose escrow');
 
   const resultHash = resultHashOf({ answer: 42 });
-  const signature = await client(verifier).signRelease({ taskId, resultHash, score: 90 });
-  const r = await client(relayer).release({ taskId, resultHash, score: 90, signature });
+  const signature = await client(verifier).signRelease({ taskId, requester: requester.address, resultHash, score: 90 });
+  const r = await client(relayer).release({ escrowId, resultHash, score: 90, signature });
   assert.equal(r.feedbackRecorded, true);
   assert.equal(await bal(worker.address) - w0, parseUnits('5', 6));
   const rep = await client().reputation(agentId);
@@ -88,9 +95,11 @@ test('gasless EIP-3009 funding: requester signs, relayer submits; a redirected a
   const auth = await client(requester).signFundingAuthorization({ taskId, amount: parseUnits('2', 6), agentId, verifier: verifier.address, deadline: soon() });
   await assert.rejects(client(relayer).fundWithAuthorization({ ...auth, verifier: relayer.address }));
   const before = await bal(requester.address);
-  await client(relayer).fundWithAuthorization(JSON.parse(JSON.stringify(auth)));
+  const { escrowId } = await client(relayer).fundWithAuthorization(JSON.parse(JSON.stringify(auth)));
   assert.equal(before - (await bal(requester.address)), parseUnits('2', 6));
-  assert.equal((await client().getTask(taskId)).status, 'Funded');
+  const t = await client().getTask(escrowId);
+  assert.equal(t.status, 'Funded');
+  assert.equal(t.requester.toLowerCase(), requester.address.toLowerCase(), 'the escrow is the signer\'s, not the relayer\'s');
 });
 
 test('handoff adapter releases verified tasks once and refunds cancelled ones', { skip: !RUN }, async () => {
@@ -102,14 +111,18 @@ test('handoff adapter releases verified tasks once and refunds cancelled ones', 
   }
   const r0 = await bal(requester.address);
   const w0 = await bal(worker.address);
-  const v = new HandoffVerifier({ proofpay: client(verifier), requestId: 'proj', fetchJson: async () => ({ tasks: [verified, cancelled, pending] }) });
+  // A squatter (the relayer account) funds the verified task's id too, naming itself verifier: that occupies
+  // only its own escrow, which this verifier reports and leaves alone.
+  await client(relayer).fund({ taskId: taskIdFor(handoffTaskRef(verified.id)), amount: 1n, agentId, verifier: relayer.address, deadline: soon() });
+  const v = new HandoffVerifier({ proofpay: client(verifier), requestId: 'proj', requesters: [requester.address, relayer.address], fetchJson: async () => ({ tasks: [verified, cancelled, pending] }) });
   const first = await v.sync();
-  assert.deepEqual(first.map((a) => a.action).sort(), ['reject', 'release']);
+  assert.deepEqual(first.map((a) => a.action).sort(), ['reject', 'release', 'skip']);
+  assert.equal(first.find((a) => a.action === 'skip').requester, relayer.address);
   assert.equal(first.find((a) => a.action === 'release').resultHash, handoffResultHash(verified));
   assert.equal(await bal(worker.address) - w0, parseUnits('1', 6));
   assert.equal(await bal(requester.address) - r0, parseUnits('1', 6));
-  assert.equal((await client().getTask(taskIdFor(handoffTaskRef(pending.id)))).status, 'Funded');
-  assert.deepEqual(await v.sync(), [], 'a second pass does nothing');
+  assert.equal((await client().getTask({ taskId: taskIdFor(handoffTaskRef(pending.id)), requester: requester.address })).status, 'Funded');
+  assert.deepEqual((await v.sync()).map((a) => a.action), ['skip'], 'a second pass settles nothing again');
   assert.equal((await client().reputation(agentId)).count, 2n);
 });
 
@@ -135,12 +148,18 @@ test('MCP server: tools list, sign and submit a release, read reputation', { ski
     };
     const info = await call('proofpay_info', {});
     assert.equal(info.signer.toLowerCase(), verifier.address.toLowerCase());
-    const signed = await call('proofpay_sign_release', { task_ref: taskRef, result: 'report.pdf sha256 ab12', score: 80 });
-    const rel = await call('proofpay_release', { task_ref: taskRef, result_hash: signed.resultHash, score: 80, signature: signed.signature });
+    const r0 = await mcp.callTool({ name: 'proofpay_sign_release', arguments: { task_ref: taskRef, result: 'x', score: 80 } });
+    assert.ok(r0.isError, 'sign_release without the requester is refused');
+    const signed = await call('proofpay_sign_release', { task_ref: taskRef, requester: requester.address, result: 'report.pdf sha256 ab12', score: 80 });
+    const rel = await call('proofpay_release', { escrow_id: signed.escrowId, result_hash: signed.resultHash, score: 80, signature: signed.signature });
     assert.equal(rel.feedbackRecorded, true);
-    assert.equal((await call('proofpay_get_task', { task_ref: taskRef })).status, 'Released');
+    assert.equal((await call('proofpay_get_task', { task_ref: taskRef, requester: requester.address })).status, 'Released');
     const rep = await call('proofpay_reputation', { agent_id: String(agentId) });
     assert.equal(rep.count, '3');
+    // Self Agent ID's live registry on the fork: agents 1 and 2 are human-backed by different people.
+    const self = await call('proofpay_self_agent', { self_agent_id: '1', other_self_agent_id: '2' });
+    assert.equal(self.humanBacked, true);
+    assert.equal(self.sameHuman, false);
   } finally {
     await mcp.close();
   }
