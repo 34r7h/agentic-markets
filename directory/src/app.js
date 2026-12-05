@@ -86,7 +86,13 @@ function token(addr) {
 
 /** The SDK's five checks for `name`, plus the raw record values the page shows beside them. */
 async function check(name) {
-  const r = await resolveAgentName({ client, name, chainId: D.chainId, registry: D.registry, parent: D.parent, policy: D.policy });
+  const resolve = () => resolveAgentName({ client, name, chainId: D.chainId, registry: D.registry, parent: D.parent, policy: D.policy });
+  let r = await resolve();
+  // A failed read is not a failed check: the SDK refuses on it (a payer must), so the page reads once more before it says so.
+  for (let i = 0; i < 2 && r.problems.some((p) => /unreadable|unresolvable: (?!Invalid)/.test(p)); i++) {
+    await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
+    r = await resolve();
+  }
   const text = (key) => client.getEnsText({ name: r.name, key }).catch(() => null);
   const ensip25Key = r.agentId !== null ? agentRegistrationKey(D.chainId, D.registry, r.agentId) : null;
   const [ensip25, consent, rawCap, tok] = await Promise.all([
