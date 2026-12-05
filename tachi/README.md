@@ -148,6 +148,8 @@ node status.mjs      # the cap, today's spend, the requests (APPROVED and CANCEL
 Before funding, `node dryrun.mjs` checks the following without broadcasting:
 
 - it simulates both deploys on Tachi;
+- it simulates a deploy that must revert and checks that Tachi returns the custom error (`OwnerIsAgent()`), which
+  the demo's refusal steps depend on;
 - it has the daemon decode a signed LeashLite TxDeploy;
 - it prints the reserve plan.
 

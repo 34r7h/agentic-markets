@@ -3,7 +3,8 @@
 //  2. the owner's and agent's balances and EVM nonces;
 //  3. both contracts' creation simulated on Tachi's own EVM (/tachi_evmCall with no `to`): real gas, under 1M;
 //  4. a TxDeploy signed with the owner's key and decoded by the daemon (/tachi_txDecode), to prove the envelope;
-//  5. the sats the deploy and demo reserve, from the measured gas.
+//  5. a reverting simulation decodes to its custom error, which demo.mjs relies on;
+//  6. the sats the deploy and demo reserve, from the measured gas.
 import {
   client, loadOwner, loadAgent, initCode, simulate, gasLimitFor, decodeOnly, ABIS, RPC, MAX_GAS_PER_EVM_CALL, balanceOf,
 } from "./lib.mjs";
@@ -32,6 +33,11 @@ for (const [name, data] of [
   sims[name] = s;
   console.log(`simulated deploy ${name} on Tachi: ${s.ok ? "ok" : "FAILED " + s.error}, gas ${s.gasUsed} of ${MAX_GAS_PER_EVM_CALL}, init code ${(data.length - 2) / 2} bytes`);
 }
+
+// The demo stops unless a refusal's simulation decodes to the expected custom error, so check that Tachi's evmCall
+// returns revert data: a constructor that must revert with OwnerIsAgent().
+const rev = await simulate({ from: owner.evm, data: initCode("LeashLite", [owner.evm, owner.evm]), abi: leashAbi });
+console.log(`simulated a reverting deploy on Tachi: ${rev.ok ? "UNEXPECTED success" : rev.error === "OwnerIsAgent()" ? "OwnerIsAgent() decoded, as the demo needs" : "UNEXPECTED " + rev.error}`);
 
 // A signed TxDeploy, decoded by the daemon. The input is a placeholder VTXO id: the owner holds none yet.
 const gasLimit = gasLimitFor(sims.LeashLite.gasUsed);
