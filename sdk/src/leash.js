@@ -17,7 +17,8 @@ export const escrowAbi = parseAbi([
   'function tasks(bytes32) view returns (address requester, address token, uint256 amount, uint256 agentId, address verifier, uint64 deadline, uint8 status)',
   'function release(bytes32 escrowId, bytes32 resultHash, uint8 score, bytes signature)',
   'function payeeOf(uint256 agentId) view returns (address)',
-  'event Released(bytes32 indexed escrowId, uint256 indexed agentId, address payee, uint256 amount, bytes32 resultHash, uint8 score)',
+  // copied from ProofPayEscrow.sol: payee is indexed, so a signature without it decodes no live Released log
+  'event Released(bytes32 indexed escrowId, uint256 indexed agentId, address indexed payee, uint256 amount, bytes32 resultHash, uint8 score)',
   'event FeedbackRecorded(bytes32 indexed escrowId, uint256 indexed agentId, bool ok)',
 ]);
 const erc20 = parseAbi(['function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)']);
