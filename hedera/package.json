@@ -1,0 +1,19 @@
+{
+  "name": "leash-hedera",
+  "private": true,
+  "type": "module",
+  "description": "LEASH on Hedera testnet: LeashPolicy + SaucerSwap V2, a Claude agent on the hedera_* MCP tools, every decision on an HCS topic",
+  "scripts": {
+    "deploy": "node scripts/deploy.mjs",
+    "mcp": "node src/mcp.js",
+    "agent": "node agent/run.mjs",
+    "approve": "node scripts/owner.mjs approve",
+    "log": "node scripts/log.mjs"
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "2.81.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  }
+}
