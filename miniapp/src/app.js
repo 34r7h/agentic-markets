@@ -1,14 +1,15 @@
 // LEASH owner miniapp. Every number on the page is a live Sepolia read; nothing is simulated. Approve and cancel are
 // the owner's EIP-712 signature from an injected wallet, submitted by the owner relay (blox/owner-relay.mjs).
-//   ?rpc=<url>    read from another RPC (an anvil fork for tests)
-//   ?relay=<url>  the owner relay (default http://127.0.0.1:8787); it is only contacted when the owner acts
+// The RPC and the relay are fixed at build time. Only a dev build (LEASH_DEV=1) honours ?rpc= and ?relay=, for an anvil
+// fork: a link that pointed a real owner's console at another RPC or relay could hide a request or ask for a different
+// signature. Whatever the relay returns, the page rebuilds what it expects and refuses to sign anything else.
 import { createPublicClient, createWalletClient, custom, http, formatUnits, parseUnits, parseAbi, getAddress, decodeEventLog } from 'viem';
 import { sepolia } from 'viem/chains';
 
 const D = __LEASH__;
 const q = new URLSearchParams(location.search);
-const RPC = q.get('rpc') || 'https://rpc.sepolia.ethpandaops.io';
-const RELAY = (q.get('relay') || 'http://127.0.0.1:8787').replace(/\/$/, '');
+const RPC = (D.dev && q.get('rpc')) || D.rpc;
+const RELAY = ((D.dev && q.get('relay')) || D.relay).replace(/\/$/, '');
 const SCAN = 'https://sepolia.etherscan.io';
 const pub = createPublicClient({ chain: sepolia, transport: http(RPC, { batch: { wait: 16 } }) });
 const STATUS = ['NONE', 'PENDING', 'APPROVED', 'CANCELLED', 'EXPIRED'];
@@ -20,6 +21,7 @@ const FAILED = 6;
 const SELECTOR_NAMES = { '0x': 'call' };
 
 const lc = (s) => String(s).toLowerCase();
+const utc = (secs) => { const d = new Date(Number(secs) * 1000); return Number.isFinite(d.getTime()) ? `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'never'; };
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 const tok = (addr) => D.tokens[lc(addr)] || { symbol: short(addr), decimals: 18 };
 const fmt = (v, addr, max = 6) => {
@@ -139,7 +141,7 @@ function fleetCard(a) {
         h('b', { text: rep && rep.count ? rep.average.toFixed(0) : '—' }),
         h('small', { text: rep ? `${rep.count} review${rep.count === 1 ? '' : 's'}` : 'n/a' }))),
     h('div', { class: 'leash', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct.toFixed(1)), 'aria-label': `${a.label} spent today` },
-      h('div', { class: `fill ${pct >= 100 ? 'taut' : pct >= 75 ? 'tight' : ''}`, style: `width:${pct}%` })),
+      (() => { const f = h('div', { class: `fill ${pct >= 100 ? 'taut' : pct >= 75 ? 'tight' : ''}` }); f.style.width = `${pct}%`; return f; })()),
     h('dl', { class: 'nums' },
       h('div', {}, h('dt', { text: 'cap / day' }), h('dd', { text: fmt(a.cap, a.token) })),
       h('div', {}, h('dt', { text: 'spent today' }), h('dd', { text: fmt(a.spent, a.token) })),
@@ -181,7 +183,7 @@ function requestCard(r) {
       h('span', { class: 'muted', text: ` for up to ${fmt(r.p.maxIn, r.p.tokenIn)} from the account` })),
     h('dl', { class: 'facts' },
       h('div', {}, h('dt', { text: 'verifier' }), h('dd', {}, addrLink(r.p.verifier))),
-      h('div', {}, h('dt', { text: 'escrow deadline' }), h('dd', { text: new Date(Number(r.p.deadline) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' })),
+      h('div', {}, h('dt', { text: 'escrow deadline' }), h('dd', { text: utc(r.p.deadline) })),
       h('div', {}, h('dt', { text: 'task' }), h('dd', { class: 'mono', text: short(r.p.taskId) }))),
     flags.length ? h('ul', { class: 'flags' }, flags) : null,
     live ? h('div', { class: 'actions' },
@@ -217,7 +219,8 @@ async function connect() {
   wallet.address = getAddress(a);
   const chainId = Number(await eth().request({ method: 'eth_chainId' }));
   if (chainId !== D.chainId) {
-    try { await eth().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: `0x${D.chainId.toString(16)}` }] }); } catch { toast('Switch your wallet to Sepolia.', 'error'); }
+    try { await eth().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: `0x${D.chainId.toString(16)}` }] }); } catch { /* checked below */ }
+    if (Number(await eth().request({ method: 'eth_chainId' })) !== D.chainId) { wallet.address = null; toast('Switch your wallet to Sepolia, then connect again.', 'error'); return null; }
   }
   renderWallet();
   return wallet.address;
@@ -257,6 +260,34 @@ function reviveTyped(td) {
   return { domain: td.domain, types, primaryType: td.primaryType, message: fix(td.primaryType, td.message) };
 }
 
+// What the owner is about to sign, checked field by field against what this page expects: the account's own EIP-712
+// domain on Sepolia, a call from the owner to LeashPolicy's approve(id) or cancel(id), no value and no payment.
+const SELECTOR = { approve: '0xb759f954', cancel: '0x40e58ee5' };
+const ZERO = '0x0000000000000000000000000000000000000000';
+function checkTyped(td, { account, action, id, owner }) {
+  const m = td?.message || {};
+  const x = m.txRecord?.params || {};
+  const pay = m.txRecord?.payment || {};
+  const mp = m.params || {};
+  const word = `0x${BigInt(id).toString(16).padStart(64, '0')}`;
+  const bad = [
+    td?.primaryType !== 'MetaTransaction' && 'primary type',
+    td?.domain?.name !== 'Bloxchain' && 'domain name',
+    Number(td?.domain?.chainId) !== D.chainId && 'chain',
+    lc(td?.domain?.verifyingContract) !== lc(account) && 'verifying contract',
+    lc(x.requester) !== lc(owner) && 'requester',
+    lc(x.target) !== lc(D.policy) && 'target',
+    BigInt(x.value ?? 1) !== 0n && 'value',
+    lc(x.executionSelector) !== SELECTOR[action] && 'function',
+    lc(x.executionParams) !== word && 'request id',
+    (lc(pay.recipient ?? '') !== ZERO || BigInt(pay.nativeTokenAmount ?? 1) !== 0n || BigInt(pay.erc20TokenAmount ?? 1) !== 0n) && 'payment',
+    Number(mp.chainId) !== D.chainId && 'signed chain',
+    lc(mp.handlerContract) !== lc(account) && 'handler',
+    lc(mp.signer) !== lc(owner) && 'signer',
+  ].filter(Boolean);
+  if (bad.length) throw new Error(`The relay asked for a signature that does not match ${action} #${id} (${bad.join(', ')}). Nothing was signed.`);
+}
+
 async function ownerAct(account, action, id, btn) {
   const label = btn.textContent;
   const step = (t) => { btn.textContent = t; };
@@ -264,8 +295,10 @@ async function ownerAct(account, action, id, btn) {
     const from = wallet.address || (await connect());
     if (!from) return;
     step('Preparing…');
+    const owner = await pub.readContract({ address: account, abi: ownerAbi, functionName: 'owner' });
+    if (lc(from) !== lc(owner)) throw new Error(`Only the owner ${short(owner)} can ${action}; this wallet is ${short(from)}.`);
     const p = await relay('/prepare', { account, action, id: String(id) });
-    if (lc(from) !== lc(p.signer)) throw new Error(`Only the owner ${short(p.signer)} can ${action}; this wallet is ${short(from)}.`);
+    checkTyped(p.typedData, { account, action, id, owner });
     step('Sign in wallet…');
     const client = createWalletClient({ account: from, chain: sepolia, transport: custom(eth()) });
     const signature = await client.signTypedData({ account: from, ...reviveTyped(p.typedData) });
@@ -364,7 +397,10 @@ function boot() {
     h('a', { href: `${SCAN}/address/${D.policy}#code`, target: '_blank', rel: 'noopener', text: 'LeashPolicy' }),
     h('a', { href: 'https://github.com/34r7h/agentic-markets', target: '_blank', rel: 'noopener', text: 'GitHub' }));
   mount('spawn', spawnForm());
-  if (eth()?.on) eth().on('accountsChanged', (a) => { wallet.address = a[0] ? getAddress(a[0]) : null; renderWallet(); });
+  if (eth()?.on) {
+    eth().on('accountsChanged', (a) => { wallet.address = a[0] ? getAddress(a[0]) : null; renderWallet(); });
+    eth().on('chainChanged', (c) => { if (Number(c) !== D.chainId) { wallet.address = null; renderWallet(); toast('Your wallet left Sepolia; connect again to act.', 'error'); } });
+  }
   if (eth()) eth().request({ method: 'eth_accounts' }).then((a) => { if (a[0]) { wallet.address = getAddress(a[0]); renderWallet(); } }).catch(() => {});
   render();
   refresh();
