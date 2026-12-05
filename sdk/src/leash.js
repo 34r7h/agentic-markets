@@ -74,7 +74,7 @@ export async function preparePayment({ from, to, amountOut, amount, task, verifi
   const p = {
     taskId: taskIdOf(task || `${payer.name}->${payee.name}:${Date.now()}`),
     agentId: BigInt(payee.agentId),
-    verifier: getAddress(verifier || keyAccount('verifier.key').address),
+    verifier: getAddress(verifier || (await ownerOf(payer.account))),
     deadline: BigInt(Math.floor(Date.now() / 1000) + ttlSec),
     tokenIn, maxIn, tokenOut, amountOut: BigInt(amountOut), poolFee: q.swap ? q.fee : 0,
   };
@@ -82,6 +82,11 @@ export async function preparePayment({ from, to, amountOut, amount, task, verifi
     payer, payee: { name: payee.name, agentId: payee.agentId, payee: payee.payee, checks: payee.checks }, p, quote: q,
     out: { address: tokenOut, decimals, symbol }, remaining, balance, underCap: maxIn <= remaining,
   };
+}
+
+/** The account's owner, read from chain: the policy allows only verifiers the owner named, and setup names the owner. */
+export async function ownerOf(account) {
+  return getAddress(await pub.readContract({ address: getAddress(account), abi: parseAbi(['function owner() view returns (address)']), functionName: 'owner' }));
 }
 
 /** blox/ (L1) supplies the governed-call plumbing; the agent's call rides the same one-signature path as the owner's. */
@@ -179,9 +184,14 @@ export async function pending(nameOrLabel, { all = false } = {}) {
   return { name: a.name, account: a.account, requests: out };
 }
 
-/** The verifier's release: it signs Release(escrowId, resultHash, score) and relays it; the escrow pays and writes reputation. */
-export async function release({ escrowId, result = 'ok', score = 100, verifierKey = 'verifier.key', relayKey = 'verifier.key' }) {
+/**
+ * The verifier's release: it signs Release(escrowId, resultHash, score) and relays it; the escrow pays and writes
+ * reputation. The verifier is the paying account's owner (the policy refuses any other), so the owner key signs.
+ */
+export async function release({ escrowId, result = 'ok', score = 100, verifierKey = 'blox-owner.key', relayKey = verifierKey }) {
   const verifier = keyAccount(verifierKey);
+  const named = (await escrowOf(escrowId)).verifier;
+  if (getAddress(named) !== verifier.address) throw new Error(`escrow ${escrowId} names verifier ${named}, not ${verifierKey} (${verifier.address})`);
   const resultHash = keccak256(stringToHex(result));
   const signature = await verifier.signTypedData({
     domain: { name: 'ProofPay', version: '1', chainId: chain.id, verifyingContract: SEPOLIA.escrow },
