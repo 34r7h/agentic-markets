@@ -46,6 +46,41 @@
       "decimals": 6,
       "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
       "spawnedAt": "2026-12-05T08:22:02.680Z"
+    },
+    "quant": {
+      "name": "quant.leashed.eth",
+      "agentKeyFile": "leash-quant.key",
+      "agentKey": "0x94fDbeEDBEDeC4a8f0351CDF0E15b4D7E8E4C342",
+      "account": "0x94967CF464545C7dA7CFE630d03AcEb84d25c69C",
+      "accountTxs": {
+        "mint": "0xd7bffea37417be52a2c622b69aa33e37aaeca4800dff44f082ae353486e79008",
+        "guardBatch": "0xd1e904f841f31e658000f142b5ffef773a3a24232c3a39fc5f12396637999516",
+        "roleBatch": "0xe415dac3ec8b74147ffe66f9acac131c00ba53927189cbae18990f4d144406e2",
+        "setCap": "0xc066c6605c90825bc649c14d3c749a2b97f463ca89d51e30e8ed0bd3e05e2eee",
+        "approvePolicy": "0xbd424a4c0bfd75ace127704e38ff3573f17f8de477366ae95167df8df9e4f374",
+        "setVerifier": "0xb01ef1702843ce76c19298e8d9a26116c459222797218e71be683fb135f20564"
+      },
+      "agentId": "11857",
+      "registerTx": "0x99a4c67f44a4b7a58c882af0bc286a2d748854bb42f3b65661c7afc28d08674c",
+      "uriTx": "0xcddf946c38224377bc8ec45bdcb6995cd3b6b9585ce25f3a3efd8f1e7bd92d80",
+      "identityTransferTx": "0xb318c924667c82edbc6e5f1a8157df9542c6b22ac35ad997a09cd1995eca9b1e",
+      "subnameTx": "0x8bb4c5a6eac8f1d1c8b3ffe3c0132f1066ad5722f4af7f35ac9695e9032b40a8",
+      "recordsTx": "0x094e0320266f33fc21f2aed1434d45a8bd13cdd79e71c42178c8ced87cd598d2",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "20000000",
+      "decimals": 6,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "service": "Quotes a Uniswap v3 route with QuoterV2 and backtests it over the last 1,000 blocks",
+      "price": "3 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=quant.leashed.eth"
+      },
+      "spawnedAt": "2026-12-05T20:57:21.876Z"
+    },
+    "auditor": {
+      "name": "auditor.leashed.eth",
+      "agentKeyFile": "leash-auditor.key",
+      "agentKey": "0x584Aedc71A80c474d7fdBDC19AA6EC45E4227854"
     }
   }
 }

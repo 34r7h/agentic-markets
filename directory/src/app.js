@@ -5,7 +5,7 @@
 //   ?name=<name>  the name the lookup form checks first
 import { createPublicClient, erc20Abi, formatUnits, http } from 'viem';
 import { sepolia } from 'viem/chains';
-import { agentRegistrationKey, resolveAgentName } from '../../sdk/src/ens.js';
+import { agentRegistrationKey, listSubnames, resolveAgentName } from '../../sdk/src/ens.js';
 
 const D = __DIR__;
 const q = new URLSearchParams(location.search);
@@ -16,6 +16,9 @@ const RPC = (() => {
 const SCAN = 'https://sepolia.etherscan.io';
 const ENS_APP = 'https://sepolia.app.ens.domains';
 const client = createPublicClient({ chain: sepolia, transport: http(RPC, { retryCount: 2 }) });
+// The fleet is whatever the parent registry says is live now: its LabelRegistered logs, each label kept while its
+// resolver is set. Nothing else lists the names.
+const NAMES = listSubnames(client, { parent: D.parent, registry: D.parentRegistry, fromBlock: D.registryBlock });
 
 // ---------- DOM ----------
 function h(tag, props = {}, ...kids) {
@@ -131,6 +134,8 @@ function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
     h('h4', { text: 'ENS and ERC-8004' }),
     h('dl', { class: 'facts' },
       row('Address (addr)', addrLink(r.address)),
+      row('agent-endpoint[web] (ENSIP-26)', r.endpoints.web ? h('a', { class: 'mono', href: r.endpoints.web, ...ext, text: r.endpoints.web }) : none('not set')),
+      row('agent-endpoint[mcp] (ENSIP-26)', r.endpoints.mcp ? h('span', { class: 'mono', text: r.endpoints.mcp }) : none('not set')),
       row('agent-context (ENSIP-26)', ctx
         ? h('details', { class: 'ctx' }, h('summary', { text: `${r.context.type || 'JSON'}, ${r.context.registrations?.length ?? 0} registration(s)` }), h('pre', { class: 'mono', text: ctx }))
         : none('not set')),
@@ -146,6 +151,8 @@ function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
     ),
     h('h4', { text: 'Leash' }),
     h('dl', { class: 'facts' },
+      row('leash.service', r.service ? h('span', { text: r.service }) : none('not set')),
+      row('leash.price', r.price ? h('span', { class: 'mono', text: r.price }) : none('not set')),
       row('leash.policy', r.leash.policy ? addrLink(r.leash.policy) : none('not set')),
       row('leash.token', r.leash.token ? h('span', {}, addrLink(r.leash.token), tok ? h('span', { class: 'sub', text: ` ${tok.symbol}` }) : null) : none('not set')),
       row('leash.cap', r.leash.cap !== null ? amount(r.leash.cap, tok) : rawCap ? h('span', { class: 'mono', text: JSON.stringify(rawCap) }) : none('not set')),
@@ -204,10 +211,13 @@ function intro() {
     row('Fleet parent', nameLink(D.parent), D.parentRegistry ? h('span', { class: 'sub' }, ' registry ', addrLink(D.parentRegistry)) : null),
     row('LeashPolicy', addrLink(D.policy)),
     row('ERC-8004 IdentityRegistry', addrLink(D.registry)));
-  mount('source',
-    `Names listed: the ${D.names.length} unpruned agents in ${D.source}, baked into the page at build time (${D.builtAt.slice(0, 16).replace('T', ' ')} UTC). `,
-    'The SDK has no on-chain enumerator yet. ',
-    `Records, addresses, caps and checks: read live from Sepolia through ${host(RPC)}`, q.get('rpc') ? ' (set by ?rpc=)' : '', '.');
+  mount('source', `Reading the names registered under ${D.parent} from Sepolia…`);
+  NAMES.then((list) => mount('source',
+    `Names listed: the ${list.length} live name${list.length === 1 ? '' : 's'} under ${D.parent}, read from the `,
+    h('a', { href: `${SCAN}/address/${D.parentRegistry}#events`, ...ext, text: 'registry\u2019s LabelRegistered events' }),
+    ` since block ${Number(D.registryBlock).toLocaleString('en-US')}, each kept while its resolver is set (a pruned name is unregistered and drops out). `,
+    `Records, addresses, caps and checks: read live through ${host(RPC)}`, q.get('rpc') ? ' (set by ?rpc=)' : '', '.'),
+  (e) => mount('source', h('span', { class: 'error', text: `Could not list the names under ${D.parent} through ${host(RPC)}: ${e?.shortMessage || e?.message || e}` })));
   mount('links',
     h('a', { href: 'https://github.com/34r7h/agentic-markets', ...ext, text: 'Source' }),
     h('a', { href: 'https://docs.ens.domains/ensip/25', ...ext, text: 'ENSIP-25' }),
@@ -216,8 +226,10 @@ function intro() {
 }
 
 async function fleet() {
-  if (!D.names.length) return mount('fleet', h('p', { class: 'empty', text: `No agents in ${D.source}.` }));
-  const cards = await Promise.all(D.names.map((n) => checkOnce(n).then((res) => card(res)).catch((e) => failure(n, e))));
+  const names = await NAMES.then((l) => l.map((x) => x.name), () => null);
+  if (!names) return mount('fleet', h('p', { class: 'error', text: `The registry under ${D.parent} could not be read through ${host(RPC)}.` }));
+  if (!names.length) return mount('fleet', h('p', { class: 'empty', text: `No live names under ${D.parent}.` }));
+  const cards = await Promise.all(names.map((n) => checkOnce(n).then((res) => card(res)).catch((e) => failure(n, e))));
   mount('fleet', cards);
 }
 
@@ -241,7 +253,8 @@ function repText(rep) {
 }
 
 async function hire() {
-  const names = [...new Set([...D.names, ...D.examples.filter((n) => n !== D.parent), D.seed])];
+  const fleetNames = await NAMES.then((l) => l.map((x) => x.name), () => []);
+  const names = [...new Set([...fleetNames, ...D.examples.filter((n) => n !== D.parent), D.seed])];
   mount('hire-lede', `Every name a payer might be asked to pay, The five checks decide who can be paid at all; among the names that pass, the ERC-8004 reputation the escrow wrote on paid, verified jobs sets the order. Read live; nothing is paid from this page.`);
   const rows = await Promise.all(names.map(async (n) => {
     try {
@@ -258,7 +271,7 @@ async function hire() {
     const ok = x.r.verified;
     return h('li', { class: `hire-row ${ok ? 'pass' : 'fail'}`, 'data-name': x.n },
       h('span', { class: 'rank mono', text: ok ? String(++rank) : '–' }),
-      h('span', { class: 'who' }, nameLink(x.n)),
+      h('span', { class: 'who' }, nameLink(x.n), x.r.service ? h('span', { class: 'sub', text: ` ${x.r.service}${x.r.price ? `, ${x.r.price}` : ''}` }) : null),
       h('span', { class: 'checks-n' }, mark(ok), h('span', { text: `${x.pass} of 5 checks` })),
       h('span', { class: 'rep', text: ok ? repText(x.rep) : 'never paid' }),
       h('span', { class: 'call', text: ok ? (rank === 1 ? 'Hired first' : 'Next in line') : 'Refused' }));

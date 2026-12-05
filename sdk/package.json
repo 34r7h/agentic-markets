@@ -7,6 +7,7 @@
     "parent": "node scripts/ens-parent.mjs",
     "spawn": "node scripts/spawn.mjs",
     "prune": "node scripts/prune.mjs",
+    "evolve": "node scripts/evolve.mjs",
     "check": "node scripts/check-name.mjs",
     "mcp": "node src/mcp.js",
     "agent": "node agent/run.mjs",

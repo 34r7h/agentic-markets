@@ -42,6 +42,8 @@ export const KEY_DIR = process.env.LEASH_KEY_DIR || path.join(os.homedir(), '.co
 
 // deployments/sepolia.json belongs to L1 (contracts); the fleet keeps its own file so the two lanes never collide.
 export const DEPLOYMENTS = path.join(REPO, 'deployments', 'sepolia.json');
+/** The fleet directory on GitHub Pages: each name's agent-endpoint[web] is its card there (?name=). */
+export const DIRECTORY_URL = 'https://34r7h.github.io/agentic-markets/directory/';
 export const FLEET_FILE = process.env.LEASH_FLEET_FILE || path.join(REPO, 'deployments', 'sepolia-fleet.json');
 
 const bigintJson = (_k, v) => (typeof v === 'bigint' ? v.toString() : v);
