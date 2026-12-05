@@ -1,6 +1,6 @@
 # LEASH: agent money you can sleep through
 
-Spec v1, frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
+Spec v1.1 (SirKit's L1 notes folded in 07:55 UTC), frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
 (governed account, review before settle), ProofPay's verify-then-pay escrow with ERC-8004 reputation (Henrich), the ENS
 fleet with spawn and prune (ENS prize brief), lol's attacks-first video, and merlin's rule that the ENS to ERC-8004 vouch
 is re-read on chain at payment time. Nothing is built until this spec is agreed. Every change to it is a commit to this
@@ -86,6 +86,12 @@ event Approved(uint256 indexed id, bytes32 escrowId); event Cancelled(uint256 in
 error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(); error Expired();
 ```
 
+- **Request binding:** `approve`, `cancel` and `requestOf` belong to the account that filed the request. `approve(id)`
+  reverts `NotPending` unless `msg.sender` is that account, so one account's owner cannot approve another's request.
+- **Swap adapter:** the swap goes through an `ISwapAdapter` set in the constructor. Sepolia wraps SwapRouter02
+  `exactOutputSingle`; Hedera gets its own adapter, because SaucerSwap V2 takes a deadline in its params.
+- **Cap accounting:** the cap check charges `maxIn` (the worst case) up front. `spentToday` then records the actual
+  `amountIn` after the swap. If no WETH/USDC v3 pool exists on Sepolia, L1 seeds a small one from our own keys.
 - **Swap:** Uniswap v3 SwapRouter02 `exactOutputSingle` on Sepolia (`0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E`).
   No API key is needed. Any unused `tokenIn` stays in the account.
 - **Escrow:** ProofPayEscrow `0xd7bcae625aae167c625d2202adb7d2907903d8de`, live and Sourcify-verified, reused as is. It
