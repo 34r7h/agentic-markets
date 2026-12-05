@@ -3,7 +3,8 @@
 **Agent money you can sleep through.** An AI agent pays other agents by ENS name, under a daily cap it cannot raise.
 Anything bigger waits for its owner's one tap.
 
-Live on Sepolia: the [owner console](https://34r7h.github.io/agentic-markets/) and the
+Live on Sepolia: [the landing page](https://34r7h.github.io/agentic-markets/), the
+[owner console](https://34r7h.github.io/agentic-markets/console/) and the
 [fleet directory](https://34r7h.github.io/agentic-markets/directory/). Both read the chain in your browser; approving
 from the hosted console needs the owner relay running on the owner's machine.
 
@@ -152,6 +153,7 @@ transaction with `SignerNotAuthorized(agent)`, so those three show as failed on 
 | `blox/` | Bloxchain account setup: mint, guard batch, role batch, governed calls, the demo, and the owner relay |
 | `sdk/` | `leash.js` (pay, request, spending, pending, release), `fleet.js` (spawn, prune), `ens.js` (the five checks), `mcp.js` (the MCP server), `agent/run.mjs` (the agent) |
 | `miniapp/` | The owner console: one self-contained HTML file. Live chain reads, pending asks with countdowns and red flags, one-tap Approve/Cancel |
+| `landing/` | The landing page: one self-contained HTML file (fonts inlined, strict CSP). Its leash slider is a labeled simulation using the buyer's live Sepolia cap. `node landing/build.mjs` |
 | `directory/` | The fleet directory: one self-contained HTML file that runs the five checks live on every fleet name, or any name typed in |
 | `deployments/` | Every address and transaction hash |
 
