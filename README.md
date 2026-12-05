@@ -148,6 +148,7 @@ transaction with `SignerNotAuthorized(agent)`, so those three show as failed on 
 | `blox/` | Bloxchain account setup: mint, guard batch, role batch, governed calls, the demo, and the owner relay |
 | `sdk/` | `leash.js` (pay, request, spending, pending, release), `fleet.js` (spawn, prune), `ens.js` (the five checks), `mcp.js` (the MCP server), `agent/run.mjs` (the agent) |
 | `miniapp/` | The owner console: one self-contained HTML file. Live chain reads, pending asks with countdowns and red flags, one-tap Approve/Cancel |
+| `directory/` | The fleet directory: one self-contained HTML file that runs the five checks live on every fleet name, or any name typed in |
 | `deployments/` | Every address and transaction hash |
 
 ## How the agent decides
@@ -190,12 +191,22 @@ cd sdk && npm ci
 node scripts/check-name.mjs scout.leashed.eth  # 5/5
 node scripts/check-name.mjs sc0ut.leashed.eth  # fails, never paid
 
-# every beat on an anvil fork of Sepolia (no real funds)
+# every beat on an anvil fork of Sepolia (no real funds); use a fresh anvil per run
+(cd ../blox && npm ci)
 anvil --fork-url https://rpc.sepolia.ethpandaops.io --port 8547 --gas-limit 1000000000 --code-size-limit 100000 &
-FORK_RPC=http://127.0.0.1:8547 npm run e2e:fork
+FORK_RPC=http://127.0.0.1:8547 npm run e2e:fork  # 14/14
+node test/review-proofs.mjs                      # 11/11, read-only against Sepolia
 
 # the agent (needs the claude CLI)
 npm run agent -- "Hire scout.leashed.eth for 2 USDC to scout the WETH/USDC pool"
+cd ..
+
+# the owner console and its relay (the relay's broadcaster key pays the gas; the owner's wallet signs)
+(cd blox && node owner-relay.mjs) &             # 127.0.0.1:8787, accepts the console's origin only
+(cd miniapp && npm ci && node build.mjs && python3 -m http.server 8790)
+
+# the fleet directory, read-only, no wallet
+(cd directory && npm ci && node build.mjs && python3 -m http.server 8791)
 ```
 
 Writing to chain uses keys read from `~/.config/proofpay-ethglobal/*.key`. Those files are never committed, and the
@@ -210,7 +221,14 @@ scripts print addresses only.
   bounds the loss to one day's allowance.
 - **The agent key** signs meta-transactions only. It holds no ETH and no tokens, and the broadcaster pays the gas.
 - **The owner relay** refuses any signature that does not recover to the account's `owner()` before spending gas. A
-  prepared payload can be used only once.
+  prepared payload can be used only once, and only for an account in the fleet. It listens on loopback, answers only
+  the console's origin, takes JSON bodies under 64 KB, sends one call at a time, re-checks the owner's nonce before
+  sending, and estimates gas under a fixed ceiling.
+- **The owner console** never trusts the relay. It reads `owner()` on chain and refuses a wallet that is not the owner
+  or not on Sepolia. Before the wallet is asked to sign, it checks every field of the typed data the relay prepared:
+  domain, account, target, function selector, request id, nonce, signer, handler and payment. A swapped selector was
+  refused on a fork with nothing signed. The page runs under a hash-pinned CSP that allows network only to its RPC
+  and relay.
 - **From the team's red-team round:** owner-allowed verifiers, a deadline capped at `MAX_TTL`, and a pending
   request's task id held against reuse. These are fixed in the policy source with tests (`LeashPolicyRedTeam.t.sol`).
   Both deployments run the fixed policy, and the agent key's three tries were refused on chain: on Sepolia
