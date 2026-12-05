@@ -1,0 +1,1124 @@
+{
+  "chainId": 11155111,
+  "network": "sepolia",
+  "rpc": "https://rpc.sepolia.ethpandaops.io",
+  "contracts": {
+    "LeashPolicy": {
+      "address": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "deployTx": "0x51fff332901331efd2fa049f9b1e5692ffeefebd9257849c2832c89ab460bfe2",
+      "block": 12274741,
+      "sourcify": "exact_match",
+      "abi": [
+        {
+          "type": "constructor",
+          "inputs": [
+            {
+              "name": "escrow_",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "swapAdapter_",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "APPROVED",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint8",
+              "internalType": "uint8"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "CANCELLED",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint8",
+              "internalType": "uint8"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "EXPIRED",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint8",
+              "internalType": "uint8"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "MAX_TTL",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint64",
+              "internalType": "uint64"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "NONE",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint8",
+              "internalType": "uint8"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "PENDING",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint8",
+              "internalType": "uint8"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "accountOf",
+          "inputs": [
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "approve",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "cancel",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "outputs": [],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "claimRefund",
+          "inputs": [
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "dailyCap",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "token",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "escrow",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "address",
+              "internalType": "contract IProofPayEscrow"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "escrowIdFor",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "taskId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "innerTaskId",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "taskId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "stateMutability": "pure"
+        },
+        {
+          "type": "function",
+          "name": "pay",
+          "inputs": [
+            {
+              "name": "p",
+              "type": "tuple",
+              "internalType": "struct LeashPolicy.Payment",
+              "components": [
+                {
+                  "name": "taskId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "agentId",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "verifier",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "tokenIn",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "maxIn",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "tokenOut",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amountOut",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "poolFee",
+                  "type": "uint24",
+                  "internalType": "uint24"
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "refundForwarded",
+          "inputs": [
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "bool",
+              "internalType": "bool"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "remainingToday",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "token",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "request",
+          "inputs": [
+            {
+              "name": "p",
+              "type": "tuple",
+              "internalType": "struct LeashPolicy.Payment",
+              "components": [
+                {
+                  "name": "taskId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "agentId",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "verifier",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "tokenIn",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "maxIn",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "tokenOut",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amountOut",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "poolFee",
+                  "type": "uint24",
+                  "internalType": "uint24"
+                }
+              ]
+            },
+            {
+              "name": "ttl",
+              "type": "uint64",
+              "internalType": "uint64"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "requestCount",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "requestIdsOf",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256[]",
+              "internalType": "uint256[]"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "requestOf",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "p",
+              "type": "tuple",
+              "internalType": "struct LeashPolicy.Payment",
+              "components": [
+                {
+                  "name": "taskId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "agentId",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "verifier",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "tokenIn",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "maxIn",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "tokenOut",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amountOut",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "poolFee",
+                  "type": "uint24",
+                  "internalType": "uint24"
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "type": "uint8",
+              "internalType": "uint8"
+            },
+            {
+              "name": "expiresAt",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "setDailyCap",
+          "inputs": [
+            {
+              "name": "token",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "cap",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "outputs": [],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "spentOn",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "token",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "day",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "spentToday",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "token",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "swapAdapter",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "address",
+              "internalType": "contract ISwapAdapter"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "event",
+          "name": "Approved",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "indexed": true,
+              "internalType": "uint256"
+            },
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "indexed": false,
+              "internalType": "bytes32"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "event",
+          "name": "Cancelled",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "indexed": true,
+              "internalType": "uint256"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "event",
+          "name": "CapSet",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "token",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "cap",
+              "type": "uint256",
+              "indexed": false,
+              "internalType": "uint256"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "event",
+          "name": "Paid",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "indexed": true,
+              "internalType": "bytes32"
+            },
+            {
+              "name": "agentId",
+              "type": "uint256",
+              "indexed": true,
+              "internalType": "uint256"
+            },
+            {
+              "name": "spentIn",
+              "type": "uint256",
+              "indexed": false,
+              "internalType": "uint256"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "event",
+          "name": "RefundForwarded",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "escrowId",
+              "type": "bytes32",
+              "indexed": true,
+              "internalType": "bytes32"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "indexed": false,
+              "internalType": "uint256"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "event",
+          "name": "Requested",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "id",
+              "type": "uint256",
+              "indexed": true,
+              "internalType": "uint256"
+            },
+            {
+              "name": "maxIn",
+              "type": "uint256",
+              "indexed": false,
+              "internalType": "uint256"
+            },
+            {
+              "name": "expiresAt",
+              "type": "uint64",
+              "indexed": false,
+              "internalType": "uint64"
+            }
+          ],
+          "anonymous": false
+        },
+        {
+          "type": "error",
+          "name": "AlreadyForwarded",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "BadPayment",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "BadTtl",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "CapExceeded",
+          "inputs": [
+            {
+              "name": "spent",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "cap",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ]
+        },
+        {
+          "type": "error",
+          "name": "Expired",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "NotPending",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "NotRefunded",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "Reentrant",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "SlippageExceeded",
+          "inputs": [
+            {
+              "name": "amountIn",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "maxIn",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ]
+        },
+        {
+          "type": "error",
+          "name": "SwapShort",
+          "inputs": [
+            {
+              "name": "received",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "amountOut",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ]
+        },
+        {
+          "type": "error",
+          "name": "TransferFailed",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "UnknownEscrow",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "ZeroAddress",
+          "inputs": []
+        }
+      ]
+    },
+    "UniswapV3Adapter": {
+      "address": "0xb4897CbEaf9AA5744D417E00e5e96CC5FE74fc30",
+      "deployTx": "0xa6b99e7c9369dff12b4d272a7ede513337407b6384a1e3f27a4d6a22da32f185",
+      "block": 12274740,
+      "sourcify": "exact_match",
+      "abi": [
+        {
+          "type": "constructor",
+          "inputs": [
+            {
+              "name": "router_",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
+          "name": "router",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "",
+              "type": "address",
+              "internalType": "contract ISwapRouter02"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "swapExactOut",
+          "inputs": [
+            {
+              "name": "tokenIn",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "tokenOut",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "fee",
+              "type": "uint24",
+              "internalType": "uint24"
+            },
+            {
+              "name": "amountOut",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "maxIn",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "recipient",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "amountIn",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "error",
+          "name": "TransferFailed",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "ZeroAddress",
+          "inputs": []
+        }
+      ]
+    }
+  },
+  "external": {
+    "ProofPayEscrow": "0xd7bCae625aae167C625d2202aDB7D2907903d8DE",
+    "SwapRouter02": "0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E",
+    "QuoterV2": "0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3",
+    "UniswapV3Factory": "0x0227628f3F023bb0B980b67D528571c95c6DaC1c",
+    "WETH": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+    "USDC": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
+  },
+  "swap": {
+    "pool": "WETH/USDC",
+    "fee": 500,
+    "poolAddress": "0x3289680dD4d6C10bb19b899729cda5eEF58AEfF1"
+  },
+  "selectors": {
+    "APPROVED()": "b140c5fc",
+    "CANCELLED()": "ae71dcdf",
+    "EXPIRED()": "414ac85b",
+    "MAX_TTL()": "e01b402d",
+    "NONE()": "83525394",
+    "PENDING()": "2609e5f4",
+    "accountOf(bytes32)": "0b61a887",
+    "approve(uint256)": "b759f954",
+    "cancel(uint256)": "40e58ee5",
+    "claimRefund(bytes32)": "71de2ffc",
+    "dailyCap(address,address)": "594bb9d8",
+    "escrow()": "e2fdcc17",
+    "escrowIdFor(address,bytes32)": "5eef6008",
+    "innerTaskId(address,bytes32)": "c47f61a0",
+    "pay((bytes32,uint256,address,uint64,address,uint256,address,uint256,uint24))": "e59f2ad5",
+    "refundForwarded(bytes32)": "b0b66ce3",
+    "remainingToday(address,address)": "f4a309c7",
+    "request((bytes32,uint256,address,uint64,address,uint256,address,uint256,uint24),uint64)": "0135db47",
+    "requestCount()": "5badbe4c",
+    "requestIdsOf(address)": "7b6d0611",
+    "requestOf(uint256)": "324e03be",
+    "setDailyCap(address,uint256)": "da09a331",
+    "spentOn(address,address,uint256)": "8d5a47f8",
+    "spentToday(address,address)": "7cf0dbb8",
+    "swapAdapter()": "77bb1eb9"
+  },
+  "roles": {
+    "agent": [
+      "pay((bytes32,uint256,address,uint64,address,uint256,address,uint256,uint24))",
+      "request((bytes32,uint256,address,uint64,address,uint256,address,uint256,uint24),uint64)"
+    ],
+    "owner": [
+      "setDailyCap(address,uint256)",
+      "approve(uint256)",
+      "cancel(uint256)"
+    ]
+  },
+  "notes": "Sepolia gas is repriced vs local EVMs (a 1.2KB create estimates ~2.1M on the node, ~320k in revm): use the node estimate (forge --skip-simulation) or a generous fixed gas limit.",
+  "leashAccounts": {
+    "demo": {
+      "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+      "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "agentRole": "0xa6cb9f8203b28e9e72a1472885b8739444cf2edc0c542f46d970aaa355c9e273",
+      "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+      "cap": "200000000000000",
+      "mintTx": "0x88b342deadcf2e82c6a0541983f0689217c85e29326e8f9942dcb66491619a25"
+    },
+    "buyer": {
+      "account": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
+      "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "agentRole": "0xaa9dee029e7a83efe1419c0666e117bbf13215aa5a50cbb0d7d0bd4851af9051",
+      "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+      "cap": "100000000000000",
+      "adopted": true
+    },
+    "scout": {
+      "account": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df",
+      "agent": "0x6f41e56aA70575C8Ffe401Ef517696811723C121",
+      "agentRole": "0x3f9a4913b70c44533e7c6ef27c6d79d6de159245ae8b57c93920e2ef4104372a",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "5000000",
+      "mintTx": "0xf9eb6e565114f7d6204e827b3b4c16bf95930c0c89e791f12d12f9e6e6f15e79"
+    }
+  },
+  "demo": {
+    "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+    "steps": {
+      "stateKey": "demo",
+      "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "escrow": "0xd7bCae625aae167C625d2202aDB7D2907903d8DE",
+      "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+      "startedAt": "2026-12-05T08:23:34.187Z",
+      "pay": {
+        "tx": "0x8167b2751b6b718d52c372289070e0b43993336e0c045762664d343d91ea2279",
+        "inner": [
+          "COMPLETED"
+        ],
+        "escrowId": "0xeed6ee2ac9560c2b8f52a02ccb49ce8b473f8a61296b71f5738ab58f519669ef",
+        "escrowStatus": "Funded",
+        "usdcEscrowed": "1.0",
+        "agentId": "11659",
+        "wethSpent": "0.000021383534163072",
+        "spentToday": "0.000021383534163072"
+      },
+      "payOverCap": {
+        "refused": true,
+        "tx": "0x293bd5d349abc828e34626f66cd29c6cbb6f6667f27cda6ad2da1cf2852fc688",
+        "receiptStatus": "success",
+        "inner": [
+          "FAILED"
+        ],
+        "reason": "landed, inner FAILED: LeashPolicy CapExceeded (0x0cf95ce5)",
+        "spentTodayAfter": "0.000021383534163072"
+      },
+      "request": {
+        "tx": "0x15e042fd59f01952a904b4c390314f23e16a24eaf33a0465d4483c986b1c8449",
+        "id": "1",
+        "status": "PENDING",
+        "maxInWeth": "0.0005",
+        "usdcOut": "5.0"
+      },
+      "agentApprove": {
+        "refused": true,
+        "tx": "0x2017e5417f8c7e895f8bb283c1c9bd4972de3956cfb0cf653e5746a58c3394c4",
+        "receiptStatus": "reverted",
+        "statusAfter": "PENDING",
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+      },
+      "agentSetDailyCap": {
+        "refused": true,
+        "tx": "0x25af4be132089560e38fbd56caea74566e8628ee1d251e786d7807cad838cb78",
+        "receiptStatus": "reverted",
+        "capAfter": "0.0002",
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+      },
+      "agentErc20Approve": {
+        "refused": true,
+        "tx": "0x6a8e19c6976860c3cd0782bec842e880857c99df33220fd1e405966cb823c84a",
+        "receiptStatus": "reverted",
+        "allowanceAfter": "0",
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+      },
+      "ownerApprove": {
+        "tx": "0x092e7c7bfefea6c23603c07305bc75c7b4cf15a5744e09cda0a541edb143e6c0",
+        "id": "1",
+        "status": "APPROVED",
+        "escrowId": "0x2a53a3a91733ab7295f76d46d69116b0a60f7138c45955af1a60448019e3f886",
+        "escrowStatus": "Funded",
+        "usdcEscrowed": "5.0",
+        "spentToday": "0.000128301574107824"
+      },
+      "cancel": {
+        "requestTx": "0x10f631e72f3895dafd3baf27e265c44dd5e4565ca63a5fa6709bac8e67bd39c4",
+        "cancelTx": "0xcdfec0cfc4d8b798b7fe9543811b3cfdb75c5bccff7a89614159306b0cf7e0ca",
+        "id": "2",
+        "status": "CANCELLED"
+      },
+      "finishedAt": "2026-12-05T08:24:52.995Z"
+    },
+    "script": "blox/blox-demo.mjs"
+  }
+}
