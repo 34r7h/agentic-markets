@@ -213,8 +213,8 @@ scripts print addresses only.
   prepared payload can be used only once.
 - **From the team's red-team round:** owner-allowed verifiers, a deadline capped at `MAX_TTL`, and a pending
   request's task id held against reuse. These are fixed in the policy source with tests (`LeashPolicyRedTeam.t.sol`).
-  Hedera runs the fixed policy, and the agent key's three tries were refused on chain (HCS sequence 13, 14 and 16).
-  The Sepolia addresses above predate the fix until its redeploy lands in `deployments/`.
+  Both deployments run the fixed policy, and the agent key's three tries were refused on chain: on Sepolia
+  (`VerifierNotAllowed`, `BadDeadline`, `TaskPending(7)` in the table above) and on Hedera (HCS sequence 13, 14 and 16).
 - **Known limits:** testnet only. The Sepolia pool is thin, so `maxIn` slippage bounds are wide. The cap is per token,
   not in USD.
 
