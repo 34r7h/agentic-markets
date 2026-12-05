@@ -41,10 +41,18 @@ const soon = () => BigInt(Math.floor(Date.now() / 1000) + 86400 * 3);
 
 before(async () => {
   if (!RUN) return;
-  if (!EXTERNAL) anvil = spawn('anvil', ['--fork-url', FORK, '--fork-block-number', FORK_BLOCK, '--retries', '10', '--fork-retry-backoff', '1000', '--port', String(PORT), '--block-base-fee-per-gas', '1', '--silent'], { stdio: 'ignore' });
+  if (!EXTERNAL) anvil = spawn('anvil', ['--fork-url', FORK, '--fork-block-number', FORK_BLOCK, '--retries', '10', '--fork-retry-backoff', '1000', '--port', String(PORT), '--block-base-fee-per-gas', '1', '--silent'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let anvilErr = '', anvilExit = null;
+  anvil?.stderr.on('data', (d) => { anvilErr += d; });
+  anvil?.on('exit', (code) => { anvilExit = code; });
   pub = createPublicClient({ chain: celo, transport });
-  for (let i = 0; i < 100; i++) {
-    try { await pub.getChainId(); break; } catch { await new Promise((r) => setTimeout(r, 200)); }
+  // Wait for the fork to answer: first contact with the public RPC can take well over 20 s.
+  const ready = Date.now() + 180_000;
+  for (;;) {
+    try { await pub.getChainId(); break; } catch {}
+    if (anvilExit !== null) throw new Error(`anvil exited ${anvilExit}: ${anvilErr.slice(-500)}`);
+    if (Date.now() > ready) throw new Error(`anvil not ready on ${RPC} after 180 s: ${anvilErr.slice(-500)}`);
+    await new Promise((r) => setTimeout(r, 250));
   }
   // Mint test USDC to the requester through USDC's own minter role, impersonating its masterMinter on the fork.
   const testc = createTestClient({ chain: celo, mode: 'anvil', transport }).extend(publicActions);
@@ -63,7 +71,7 @@ before(async () => {
   escrow = (await pub.waitForTransactionReceipt({ hash, timeout: 120_000 })).contractAddress;
   // The worker registers its ERC-8004 identity through the SDK.
   ({ agentId } = await client(worker).registerAgent('https://example.invalid/worker.json'));
-});
+}, { timeout: 600_000 });
 
 after(() => anvil?.kill('SIGKILL'));
 

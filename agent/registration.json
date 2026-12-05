@@ -2,15 +2,22 @@
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "ProofPay Verifier",
   "description": "Settles verify-then-pay escrows on Celo: signs the release of a task's stablecoin payment once its result is verified, which pays the worker agent and writes its ERC-8004 reputation. Exposes the celo-proofpay MCP server.",
-  "image": "https://raw.githubusercontent.com/<org>/celo-proofpay/main/agent/logo.png",
+  "image": "https://raw.githubusercontent.com/34r7h/celo-proofpay/main/agent/logo.png",
   "services": [
-    { "name": "MCP", "endpoint": "npx -y -p celo-proofpay proofpay-mcp", "version": "2025-06-18" },
-    { "name": "web", "endpoint": "https://github.com/<org>/celo-proofpay" }
+    {
+      "name": "MCP",
+      "endpoint": "npx -y -p celo-proofpay proofpay-mcp",
+      "version": "2025-06-18"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://github.com/34r7h/celo-proofpay"
+    }
   ],
   "x402Support": false,
   "active": true,
-  "registrations": [
-    { "agentId": "<filled after register()>", "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" }
-  ],
-  "supportedTrust": ["reputation"]
+  "registrations": [],
+  "supportedTrust": [
+    "reputation"
+  ]
 }
