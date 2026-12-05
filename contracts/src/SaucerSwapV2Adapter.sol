@@ -56,9 +56,9 @@ contract SaucerSwapV2Adapter is ISwapAdapter {
         if (maxIn > amountIn) _call(tokenIn, abi.encodeWithSelector(0xa9059cbb, msg.sender, maxIn - amountIn));
     }
 
-    /// Best effort: on Hedera HIP-719 associate() answers SUCCESS (22) the first time and an error code once the
-    /// adapter is associated; neither outcome stops the swap. An unassociated adapter cannot receive tokenIn, so
-    /// the transferFrom that follows fails with TransferFailed if the association did not take.
+    /// Best effort, and its return code is not relied on: a first HIP-719 associate() is expected to answer SUCCESS
+    /// and a repeat to answer (or revert with) TOKEN_ALREADY_ASSOCIATED_TO_ACCOUNT. If the adapter is not associated
+    /// after it, the transferFrom that follows fails with TransferFailed.
     function _associate(address token) private {
         (bool ok,) = token.call(abi.encodeWithSelector(IHRC719.associate.selector));
         ok;
