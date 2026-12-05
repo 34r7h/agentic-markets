@@ -25,7 +25,7 @@ contract ProofPayEscrowTest is Test {
         idr = new MockIdentity();
         rep = new MockReputation();
         usd = new MockToken();
-        esc = new ProofPayEscrow(IIdentityRegistry(address(idr)), IReputationRegistry(address(rep)));
+        esc = new ProofPayEscrow(IIdentityRegistry(address(idr)), IReputationRegistry(address(rep)), 300_000);
         verifier = vm.addr(verifierPk);
         idr.set(AGENT, owner, wallet);
         usd.mint(requester, 1_000e6);
@@ -236,7 +236,7 @@ contract ProofPayEscrowTest is Test {
     }
 
     function test_signatures_do_not_replay_across_escrows() public {
-        ProofPayEscrow other = new ProofPayEscrow(IIdentityRegistry(address(idr)), IReputationRegistry(address(rep)));
+        ProofPayEscrow other = new ProofPayEscrow(IIdentityRegistry(address(idr)), IReputationRegistry(address(rep)), 300_000);
         _fund(5e6);
         vm.prank(requester);
         usd.approve(address(other), type(uint256).max);

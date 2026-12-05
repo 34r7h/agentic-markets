@@ -72,9 +72,10 @@ contract ProofPayEscrow {
     IReputationRegistry public immutable reputation;
 
     string public constant FEEDBACK_TAG = "proofpay";
-    /// Gas reserved for the reputation write (a cold giveFeedback on Celo costs about 180k). A release that cannot
-    /// afford it reverts, so a relayer cannot starve the feedback while still moving the money.
-    uint256 public constant FEEDBACK_GAS = 300_000;
+    /// Gas reserved for the reputation write. A release that cannot afford it reverts, so a relayer cannot starve the
+    /// feedback while still moving the money. Set per deployment because gas schedules differ by chain and fork: a
+    /// cold giveFeedback costs about 180k on Celo but about 840k on Ethereum Sepolia (Dec 2026).
+    uint256 public immutable FEEDBACK_GAS;
 
     bytes32 private constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
@@ -103,7 +104,9 @@ contract ProofPayEscrow {
     error InsufficientGas();
     error SelfDealing();
 
-    constructor(IIdentityRegistry identity_, IReputationRegistry reputation_) {
+    constructor(IIdentityRegistry identity_, IReputationRegistry reputation_, uint256 feedbackGas_) {
+        if (feedbackGas_ < 100_000) revert InsufficientGas();
+        FEEDBACK_GAS = feedbackGas_;
         identity = identity_;
         reputation = reputation_;
         _chainId = block.chainid;

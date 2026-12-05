@@ -47,7 +47,7 @@ contract CeloForkTest is Test {
         live = true;
         requester = vm.addr(requesterPk);
         verifier = vm.addr(verifierPk);
-        esc = new ProofPayEscrow(IIdentityRegistry(IDENTITY), IReputationRegistry(REPUTATION));
+        esc = new ProofPayEscrow(IIdentityRegistry(IDENTITY), IReputationRegistry(REPUTATION), 300_000);
         vm.prank(worker);
         agentId = IIdentityFull(IDENTITY).register("https://example.invalid/agent.json");
         deal(USDC, requester, 100e6);

@@ -16,11 +16,17 @@ contract Deploy is Script {
         revert("unsupported chain");
     }
 
+    /// Gas reserved for giveFeedback, measured per chain with eth_estimateGas from the escrow's address, about 1.4x margin.
+    function feedbackGas() public view returns (uint256) {
+        if (block.chainid == 11155111) return 1_200_000; // Ethereum Sepolia: a cold giveFeedback estimates 837,602
+        return 300_000; // Celo: about 180k
+    }
+
     function run() external returns (ProofPayEscrow esc) {
         (address identity, address reputation) = registries();
         require(identity.code.length > 0 && reputation.code.length > 0, "registries not deployed here");
         vm.startBroadcast();
-        esc = new ProofPayEscrow(IIdentityRegistry(identity), IReputationRegistry(reputation));
+        esc = new ProofPayEscrow(IIdentityRegistry(identity), IReputationRegistry(reputation), feedbackGas());
         vm.stopBroadcast();
         console.log("ProofPayEscrow", address(esc));
         console.log("chain", block.chainid);

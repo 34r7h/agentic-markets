@@ -67,7 +67,7 @@ before(async () => {
   await testc.stopImpersonatingAccount({ address: mm });
   // Deploy the escrow from the relayer account.
   const w = createWalletClient({ chain: celo, transport, account: relayer });
-  const hash = await w.deployContract({ abi: proofPayAbi, bytecode: proofPayBytecode, args: [NETWORKS.celo.identity, NETWORKS.celo.reputation] });
+  const hash = await w.deployContract({ abi: proofPayAbi, bytecode: proofPayBytecode, args: [NETWORKS.celo.identity, NETWORKS.celo.reputation, 300_000n] });
   escrow = (await pub.waitForTransactionReceipt({ hash, timeout: 120_000 })).contractAddress;
   // The worker registers its ERC-8004 identity through the SDK.
   ({ agentId } = await client(worker).registerAgent('https://example.invalid/worker.json'));
