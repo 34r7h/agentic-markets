@@ -34,6 +34,7 @@ contract LeashPolicyForkTest is Test {
         vm.startPrank(account);
         IERC20View(WETH).approve(address(policy), type(uint256).max);
         policy.setDailyCap(WETH, 0.001 ether);
+        policy.setVerifier(verifier, true);
         vm.stopPrank();
     }
 

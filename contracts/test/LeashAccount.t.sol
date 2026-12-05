@@ -41,6 +41,7 @@ contract LeashAccountTest is Test {
         vm.startPrank(owner);
         acct.exec(address(whbar), 0, abi.encodeCall(MockToken.approve, (address(policy), type(uint256).max)));
         acct.exec(address(policy), 0, abi.encodeCall(LeashPolicy.setDailyCap, (address(whbar), CAP)));
+        acct.exec(address(policy), 0, abi.encodeCall(LeashPolicy.setVerifier, (verifier, true)));
         vm.stopPrank();
     }
 

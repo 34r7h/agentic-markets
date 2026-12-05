@@ -43,6 +43,7 @@ contract LeashPolicyHederaForkTest is Test {
         vm.startPrank(account);
         IERC20H(WHBAR).approve(address(policy), type(uint256).max);
         policy.setDailyCap(WHBAR, 1e8); // 1 WHBAR a day
+        policy.setVerifier(verifier, true);
         vm.stopPrank();
     }
 
