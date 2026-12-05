@@ -2,9 +2,9 @@
 pragma solidity ^0.8.24;
 
 /// @notice LeashPolicy's external surface (SPEC 4.1), for callers and guard wiring. Deployed on Sepolia at
-///         0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba (deployments/sepolia.json).
+///         0x403AEd082472B9619d29D6163632708e9d2849b2 (deployments/sepolia.json).
 ///         Selectors: pay 0xe59f2ad5, request 0x0135db47 (agent role); setDailyCap 0xda09a331, approve(uint256)
-///         0xb759f954, cancel 0x40e58ee5 (owner role).
+///         0xb759f954, cancel 0x40e58ee5, setVerifier 0xac9b5671 (owner role).
 interface ILeashPolicy {
     struct Payment {
         bytes32 taskId;
