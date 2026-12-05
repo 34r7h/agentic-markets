@@ -83,20 +83,22 @@ if (cmd === "vault") {
   if (!cached) {
     const st = await depositStatus(s.deposit.txid, s.deposit.vout);
     if (st.status !== "claimable") throw new Error(`outpoint ${s.deposit.txid}:${s.deposit.vout} is ${st.status}, not claimable: nothing signed`);
-    const unsigned = vc.buildTachiTxDeposit({ userXOnly: Buffer.from(owner.xonly, "hex"), amountSats: BigInt(s.deposit.amountSats), nonce: 0n });
+    // The mempool refuses a zero-fee deposit ("fee below minimum"): the fee comes out of the outpoint's amount.
+    const feeSats = BigInt(process.env.TACHI_DEPOSIT_FEE || 10);
+    const unsigned = vc.buildTachiTxDeposit({ userXOnly: Buffer.from(owner.xonly, "hex"), amountSats: BigInt(s.deposit.amountSats) - feeSats, feeSats, nonce: 0n });
     const signed = await vc.signTachiTx(unsigned, owner.taproot);
     cached = {
       hash: vc.tachiTxHash(signed).toString("hex"),
       bytes: vc.encodeTachiTx(signed).toString("hex"),
       vtxoId: vc.vtxoIdFromDeposit(signed).toString("hex"),
-      amountSats: s.deposit.amountSats,
+      amountSats: String(BigInt(s.deposit.amountSats) - BigInt(process.env.TACHI_DEPOSIT_FEE || 10)),
       outpoint: `${s.deposit.txid}:${s.deposit.vout}`,
       broadcast: false,
     };
     save(DEPOSIT_TX, cached); // written before broadcast: a retry re-sends these exact bytes, never a new deposit
   }
   console.log(`TxDeposit ${cached.hash}: ${cached.amountSats} sats to ${owner.tachiAddress}`);
-  const res = await vc.broadcastVtxoToTachiMempool(Buffer.from(cached.bytes, "hex"), { url: RPC, treatDuplicateAsAccepted: true });
+  const res = await vc.broadcastVtxoToTachiMempool(Buffer.from(cached.bytes, "hex"), { url: `${RPC}/tachi_txBroadcastSync`, treatDuplicateAsAccepted: true });
   cached.broadcast = true;
   cached.tendermintTxHash = res.tendermintTxHash;
   save(DEPOSIT_TX, cached);

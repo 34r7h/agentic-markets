@@ -13,9 +13,16 @@ gas in signet sats from Tachi VTXOs.
 - Record: `deployments/tachi-signet.json` gets every deploy and demo tx, each with its hash, explorer link
   (`https://signet.tachibtcscan.com/tx/<hash>`), receipt status, gas used and the sats reserved.
 
-**Status at this commit: nothing is deployed on Tachi yet.** The owner key holds no VTXOs, and funding needs the
-faucet, which is a human step (see Funding). `deployments/tachi-signet.json` does not exist until `deploy.mjs` runs.
-Until then, every hash in it is absent, not invented.
+**Live on `tachi-signet-1` (2026-12-05).** LeashLite
+[`0x9eac0b60a96de50bbe0725ce211595b06929bdb7`](https://signet.tachibtcscan.com/tx/670c82b4b87801bf4cece1a4a11f1d5e0d0773ccc79257fac9daafe1e1ec8a85)
+(746,966 gas) and LeashTestToken `0x08e579c9d33aa41dd426ffbe944bc1977b3850f2`. Every demo beat below ran on chain:
+the agent paid 40 under the cap ([tx](https://signet.tachibtcscan.com/tx/04ded8416b91d35f2d18207d0488431160ac7f7a54f5b3258bf827c8c4b5de36)),
+was refused 80 more with `CapExceeded` ([tx](https://signet.tachibtcscan.com/tx/70fddfbc6dc8d0206f81a8e7b2e39a7899884adc3da4607a02a735c541131b13)),
+filed a request for 250 ([tx](https://signet.tachibtcscan.com/tx/24fa6cfcc580106cfd90aeae13d67b48eca37bc0337c78c1b80588cb515a539c)),
+which the owner approved ([tx](https://signet.tachibtcscan.com/tx/4eb99888f70708e2dedbb70e4a13c718d54a33c1eee310775e9c41d28fc487b6)),
+and was refused `NotOwner` raising its own cap ([tx](https://signet.tachibtcscan.com/tx/55c933f048137171fd130ef26ae7b824e3139d093de0e0838a2bcffef6bfe7f7))
+and approving its own request ([tx](https://signet.tachibtcscan.com/tx/336df363d9b83238e80d181d0a54f1e666332b2724b6497a8bfdec0266eaec9e)).
+Every hash, receipt status and gas figure is in `deployments/tachi-signet.json`. Test token only; the keys are the team's.
 
 ## What the contract does
 
@@ -109,7 +116,11 @@ owner's deploy.
 The owner's Tachi address is the P2TR address whose output key is the owner's x-only key, untweaked. The daemon's
 `/tachi_address` decodes it back to that key, and `keygen.mjs` checks this.
 
-**Recommended: the faucet.** Send 10,000–20,000 signet sats to the owner's Tachi address
+**Recommended: the faucet.** The faucet pays an L1 signet output to the owner's Tachi address, which the daemon reports
+as a `claimable` deposit (`/tachi_depositStatus`). Record that outpoint in `tachi/state/vault.json` as the `deposit` and
+run `node deposit.mjs onboard`: it signs one TxDeposit for the amount less a 10-sat fee (the mempool refuses a zero-fee
+deposit) and waits for the VTXO. This is how the live deploy was funded: 50,000 sats in, 49,990 credited. Send
+10,000–20,000 signet sats to the owner's Tachi address
 (`tb1pj3kl…ztl25` for the key made at this commit) from <https://faucet.tachibtc.com/signet>. The minimum is about
 5,500 sats: 2,469 of gas reserves plus the 3,000-sat float. The faucet needs a human sign-in and a public X post, so
 no script can do this step.
