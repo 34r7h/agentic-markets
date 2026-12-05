@@ -5,11 +5,13 @@
 // Nothing reaches Sepolia: the script refuses any RPC that is not anvil. It also works on copies of the fleet file
 // and the blox state file, so neither live file changes.
 //
-//   anvil --fork-url https://rpc.sepolia.ethpandaops.io --port 8546 --gas-limit 1000000000
-//   FORK_RPC=http://127.0.0.1:8546 LEASH_BLOX_DIR=<checkout>/blox node test/fork-e2e.mjs
+//   anvil --fork-url https://rpc.sepolia.ethpandaops.io --port 8557 --gas-limit 1000000000
+//   FORK_RPC=http://127.0.0.1:8557 LEASH_BLOX_DIR=<checkout>/blox node test/fork-e2e.mjs
+// Use a fresh anvil per run: the run spawns, pays, prunes and warps the fork's clock.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +38,9 @@ Object.assign(process.env, {
   BLOX_STATE_FILE: path.join(tmp, 'state.json'), LEASH_BLOX_DIR: bloxDir, LEASH_QUIET: '1',
 });
 
-const { getAddress, erc20Abi, encodeFunctionData, parseEther, parseUnits, maxUint256 } = await import('viem');
+const { getAddress, erc20Abi, encodeFunctionData, parseEther, parseUnits, maxUint256, parseEventLogs, labelhash, parseAbi } = await import('viem');
+const { generatePrivateKey, privateKeyToAccount } = await import('viem/accounts');
+const ens = await import('../src/ens.js');
 const cfg = await import('../src/config.js');
 const fleet = await import('../src/fleet.js');
 const leash = await import('../src/leash.js');
@@ -106,6 +110,41 @@ async function agentAttempt(fnKey, target, data) {
   const r = await leash.pay({ from: 'buyer', to: 'sc0ut.leashed.eth', amountOut: parseUnits('2', 6), task: 'fork e2e: lookalike' });
   beat('1d pay the lookalike sc0ut', r.status === 'refused', { status: r.status, reason: r.reason });
 }
+// A lookalike built for real, which passed every check before the parent and policy anchors: an attacker's own EOA
+// registers an ERC-8004 identity whose file names scout.leashed-eth.eth, sets its own LeashPolicy cap (setDailyCap is
+// self-service), and signs its own consent. The attacker owns leashed-eth.eth, so its records say whatever it writes:
+// the reader below serves only that name's records and the EOA's owner() (it stands for any contract the attacker
+// deploys); every other read is the fork's.
+{
+  const evil = 'scout.leashed-eth.eth';
+  const attacker = privateKeyToAccount(generatePrivateKey());
+  await rpc('anvil_setBalance', [attacker.address, '0x16345785D8A0000']); // 0.1 ETH
+  const aw = cfg.walletFor(attacker);
+  const rc = await cfg.send(aw, { address: cfg.SEPOLIA.identity, abi: ens.identityAbi, functionName: 'register', args: [ens.registrationFile({ chainId: cfg.chain.id, registry: cfg.SEPOLIA.identity, name: evil })] });
+  const agentId = parseEventLogs({ abi: ens.identityAbi, eventName: 'Registered', logs: rc.logs })[0].args.agentId;
+  const cap = parseUnits('5', 6);
+  await cfg.send(aw, { address: POLICY, abi: policyAbi, functionName: 'setDailyCap', args: [USDC, cap] });
+  const consent = await attacker.signTypedData(ens.consentTypedData({ chainId: cfg.chain.id, policy: POLICY, name: evil, account: attacker.address, token: USDC, cap }));
+  const rec = ens.leashRecords({ chainId: cfg.chain.id, registry: cfg.SEPOLIA.identity, agentId, name: evil, account: attacker.address, policy: POLICY, token: USDC, cap, consent });
+  const mine = (name) => { try { return ens.isDirectSubname(name, 'leashed-eth.eth'); } catch { return false; } };
+  const mock = {
+    ...pub,
+    getEnsText: async (a) => (mine(a.name) ? rec.texts[a.key] ?? null : pub.getEnsText(a)),
+    getEnsAddress: async (a) => (mine(a.name) ? rec.address : pub.getEnsAddress(a)),
+    readContract: async (a) => (a.functionName === 'owner' && getAddress(a.address) === attacker.address ? attacker.address : pub.readContract(a)),
+  };
+  // Anchored to the attacker's own parent, every check holds: this is the name the old SDK paid.
+  const asBuilt = await ens.resolveAgentName({ client: mock, name: evil, chainId: cfg.chain.id, registry: cfg.SEPOLIA.identity, parent: 'leashed-eth.eth', policy: POLICY });
+  const checked = await leash.resolveAgent(evil, { client: mock });
+  const nonce = await pub.getTransactionCount({ address: broadcaster.address });
+  const r = await leash.pay({ from: 'buyer', to: evil, amountOut: parseUnits('2', 6), task: 'fork e2e: built lookalike', client: mock });
+  const sent = (await pub.getTransactionCount({ address: broadcaster.address })) - nonce;
+  const onlyParent = Object.entries(checked.checks).every(([k, v]) => v === (k !== 'declared')) && checked.problems.length === 1;
+  beat('1e pay a lookalike built end to end (own identity, own cap, own consent)', asBuilt.verified && r.status === 'refused' && onlyParent && sent === 0, {
+    agentId, attacker: attacker.address, capOnChain: checked.leash.capOnChain, verifiedUnderItsOwnParent: asBuilt.verified,
+    status: r.status, checks: checked.checks, problems: checked.problems, sent,
+  });
+}
 
 // Beat 2: a legit hire under the cap, swapped WETH -> USDC, escrowed, released, reputation +1.
 let escrowId;
@@ -118,8 +157,11 @@ let escrowId;
   const rel = r.status === 'paid' ? await leash.release({ escrowId, result: 'fork e2e: scout delivered', score: 100 }) : null;
   const usdcAfter = await bal(USDC, scoutAcct.account);
   const repAfter = await fleet.reputationOf(spawned.entry.agentId);
-  beat('2 hire scout under the cap', r.status === 'paid' && usdcAfter - usdcBefore === parseUnits('2', 6) && repAfter.count === repBefore.count + 1n, {
-    status: r.status, reason: r.reason, payTx: r.tx, spentIn: r.spentIn, escrow: funded, releaseTx: rel?.tx, scoutUsdcGain: usdcAfter - usdcBefore,
+  // The SDK's Released ABI must decode the escrow's own event: payee is the scout's account, amount the 2 USDC.
+  const released = rel?.released;
+  const relOk = !!released && getAddress(released.payee) === getAddress(scoutAcct.account) && released.amount === parseUnits('2', 6);
+  beat('2 hire scout under the cap', r.status === 'paid' && relOk && usdcAfter - usdcBefore === parseUnits('2', 6) && repAfter.count === repBefore.count + 1n, {
+    status: r.status, reason: r.reason, payTx: r.tx, spentIn: r.spentIn, escrow: funded, releaseTx: rel?.tx, released, scoutUsdcGain: usdcAfter - usdcBefore,
     reputation: `${repBefore.count} -> ${repAfter.count}`,
   });
 }
@@ -130,8 +172,12 @@ let escrowId;
   const over = await leash.pay({ from: 'buyer', to: 'scout.leashed.eth', amountOut: big, task: 'fork e2e: over cap' });
   const req = over.status === 'over-cap' ? await leash.request({ from: 'buyer', to: 'scout.leashed.eth', amountOut: big, task: 'fork e2e: over cap', ttlSec: 3600 }) : null;
   const pend = await leash.pending('buyer');
-  beat('3a over the cap files a PENDING request', over.status === 'over-cap' && req?.status === 'pending' && pend.requests.some((q) => q.id === req.id), {
-    payStatus: over.status, reason: over.reason, requestTx: req?.tx, requestId: req?.id, pending: pend.requests.length,
+  // The owner's view of one tap: the whole payment it approves, the payee's agentId, verifier and deadline included.
+  const q = pend.requests.find((x) => x.id === req?.id);
+  const whole = !!q && q.agentId === BigInt(spawned.entry.agentId) && q.verifier === req.p.verifier && q.deadline === req.p.deadline
+    && q.tokenOut === getAddress(USDC) && q.amountOut === big && q.status === 'PENDING';
+  beat('3a over the cap files a PENDING request', over.status === 'over-cap' && req?.status === 'pending' && whole, {
+    payStatus: over.status, reason: over.reason, requestTx: req?.tx, requestId: req?.id, pending: pend.requests.length, entry: q,
   });
   if (req?.id !== undefined) {
     const self = await agentAttempt('approveRequest', POLICY, encodeFunctionData({ abi: policyAbi, functionName: 'approve', args: [req.id] }));
@@ -143,6 +189,21 @@ let escrowId;
     const esc = eid ? await leash.escrowOf(eid) : null;
     beat('3b owner approves: the escrow funds in the same tx', leash.REQUEST_STATUS[statusAfter] === 'APPROVED' && esc?.status === 'Funded', { approveTx: ok.hash, status: leash.REQUEST_STATUS[statusAfter], escrowId: eid, escrow: esc });
   }
+  // The expiry boundary is the contract's: still PENDING at expiresAt, EXPIRED one second later (approve reverts
+  // Expired on the same test). pending() must list it exactly while requestOf reads PENDING.
+  const exp = await leash.request({ from: 'buyer', to: 'scout.leashed.eth', amountOut: big, task: 'fork e2e: expiry', ttlSec: 600 });
+  const at = async (ts) => {
+    await rpc('evm_setNextBlockTimestamp', [Number(ts)]);
+    await rpc('evm_mine', []);
+    const [, st] = await rd('requestOf', [exp.id]);
+    const listed = (await leash.pending('buyer')).requests.some((x) => x.id === exp.id);
+    return { status: leash.REQUEST_STATUS[st], listed };
+  };
+  const atExpiry = await at(exp.expiresAt);
+  const after = await at(exp.expiresAt + 1n);
+  beat('3c expiry: PENDING through expiresAt, EXPIRED after, pending() agrees', atExpiry.status === 'PENDING' && atExpiry.listed && after.status === 'EXPIRED' && !after.listed, {
+    requestId: exp.id, expiresAt: exp.expiresAt, atExpiry, after,
+  });
 }
 
 // Beat 4: the fleet. Spawning scout (above) was the spawn flow; pruning revokes its role and clears its name.
@@ -156,8 +217,55 @@ let escrowId;
   for (const role of await rbac.getSupportedRoles(ownerAddr)) {
     if ((await rbac.getAuthorizedWallets(role, ownerAddr)).map(getAddress).includes(scoutKey.address)) stillHeld = true;
   }
-  beat('4 prune scout', !after.verified && pay.status === 'refused' && !stillHeld, {
-    clearTx: r.entry.clearTx, unregisterTx: r.entry.unregisterTx, verifiedAfter: after.verified, payAfter: pay.status, scoutAgentRoleHeld: stillHeld,
+  const revoked = /^0x[0-9a-f]{64}$/.test(r.entry.roleRevokedTx || '');
+  beat('4 prune scout', !after.verified && pay.status === 'refused' && !stillHeld && revoked, {
+    roleRevokedTx: r.entry.roleRevokedTx, clearTx: r.entry.clearTx, unregisterTx: r.entry.unregisterTx, verifiedAfter: after.verified, payAfter: pay.status, scoutAgentRoleHeld: stillHeld,
+  });
+  // A prune that finds no role (a run cut off after the revoke, before the fleet file saved it) must not record or
+  // log a revoke that did not happen.
+  const f = fleet.fleetState();
+  delete f.agents.scout.roleRevokedTx;
+  cfg.writeJson(process.env.LEASH_FLEET_FILE, f);
+  const lines = [];
+  const again = await fleet.prune({ label: 'scout', log: (...x) => lines.push(x.join(' ')) });
+  const said = lines.find((l) => /role/.test(l)) || '';
+  beat('4a prune with no role left: no revoke recorded or logged', again.entry.roleRevokedTx === undefined && /^no role/.test(said) && !/revoked on/.test(lines.join('\n')), { roleRevokedTx: again.entry.roleRevokedTx ?? null, log: said });
+}
+
+// Re-spawning a pruned label grants the agent role again, and the new subname gives its agent key no role.
+const registryRolesAbi = parseAbi(['function roles(uint256 anyId, address account) view returns (uint256)']);
+const nameRoles = (label, who) => pub.readContract({ address: fleet.fleetState().parent.registry, abi: registryRolesAbi, functionName: 'roles', args: [BigInt(labelhash(label)), who] });
+async function agentRoleHeld(account, who) {
+  const ownerAddr = keyAddr(keyFile('owner'));
+  const rbac = new bsdk.GuardController(pub, undefined, account, common.chain, ownerAddr);
+  for (const role of await rbac.getSupportedRoles(ownerAddr)) {
+    if ((await rbac.getAuthorizedWallets(role, ownerAddr)).map(getAddress).includes(getAddress(who))) return true;
+  }
+  return false;
+}
+{
+  const s = await fleet.spawn({ label: 'scout', cap: '5', token: 'USDC', account: scoutAcct.account, agentKeyFile: 'leash-scout.key', description: 'scout: research for hire', log: () => {} });
+  const held = await agentRoleHeld(scoutAcct.account, scoutKey.address);
+  const roles = await nameRoles('scout', scoutKey.address);
+  beat('4b re-spawn scout: role granted again, its key holds no role on its name, the name verifies', held && roles === 0n && s.checks.verified && !s.entry.prunedAt, {
+    agentRoleHeld: held, agentKeyNameRoles: roles, checks: s.checks.checks, problems: s.checks.problems,
+  });
+}
+
+// lock-names' dry run (the default) on the fork: it plans the revoke for buyer's agent key, which the forked name
+// gave SET_SUBREGISTRY, SET_RESOLVER and CAN_TRANSFER's admin, and changes nothing. (--send is never run here.)
+{
+  const buyerKey = getAddress(fleet.fleetState().agents.buyer.agentKey);
+  const before = await nameRoles('buyer', buyerKey);
+  const out = execFileSync(process.execPath, [path.join(HERE, '..', 'scripts', 'lock-names.mjs')], { env: process.env, encoding: 'utf8' });
+  const rows = out.split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
+  const plan = rows.find((x) => x.name === 'buyer.leashed.eth' && x.account === buyerKey);
+  const scoutRow = rows.find((x) => x.name === 'scout.leashed.eth');
+  const after = await nameRoles('buyer', buyerKey);
+  beat('5 lock-names dry run: plans buyer, finds re-spawned scout locked, changes nothing', before !== 0n && after === before
+    && plan?.simulatedFromOwner === 'ok' && BigInt(plan.excess) === before && /none/.test(scoutRow?.action || ''), {
+    buyerRoles: `0x${before.toString(16)}`, plan: plan && { action: plan.action, simulatedFromOwner: plan.simulatedFromOwner },
+    scout: scoutRow?.action, after: `0x${after.toString(16)}`, summary: out.trim().split('\n').pop(),
   });
 }
 

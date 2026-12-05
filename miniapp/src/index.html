@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="/*CSP*/">
+<meta name="description" content="LEASH owner console: AI agents spend alone under a daily cap they cannot raise; anything bigger waits for your one tap.">
+<title>LEASH · owner console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Cpath d='M9 8v12a4 4 0 0 0 4 4h10' stroke='%23d4ff4f' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='24' r='2.6' fill='%23d4ff4f'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8v12a4 4 0 0 0 4 4h10" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="23" cy="24" r="2.6" fill="currentColor"/></svg>
+    <span>LEASH</span>
+  </div>
+  <div class="right">
+    <span id="net" class="net" title="Live reads from Ethereum Sepolia"><i class="dot"></i>Sepolia <small id="block"></small></span>
+    <span id="wallet"></span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Owner console</h1>
+    <p>Each agent is an ENS name with its own governed account. It pays verified agents alone, under a daily cap it cannot raise. Anything larger waits here for you.</p>
+    <div id="stats" class="stats"></div>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-pending">
+        <h2 id="h-pending">Waiting on you <span id="pending-count" class="count">0</span></h2>
+        <div id="pending" class="stack"><p class="empty">Reading Sepolia…</p></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-fleet">
+        <h2 id="h-fleet">The fleet</h2>
+        <div id="fleet" class="cards"><p class="empty">Reading Sepolia…</p></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-spawn">
+        <h2 id="h-spawn">Spawn an agent</h2>
+        <p class="muted">One flow mints the account, grants a role that can only pay and request, sets the cap, and registers the name with its ENSIP-25, -26 and -31 records and the owner's signed consent.</p>
+        <div id="spawn"></div>
+      </section>
+    </div>
+
+    <section class="panel activity" aria-labelledby="h-activity">
+      <h2 id="h-activity">On-chain activity</h2>
+      <ol id="activity" class="feed"><li class="empty">Reading Sepolia…</li></ol>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Every figure is read live from Sepolia. Approvals are signed by the owner's wallet and relayed; the agent's key can never approve.</span>
+  <span id="links" class="links"></span>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

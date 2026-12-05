@@ -4,9 +4,9 @@
   "rpc": "https://rpc.sepolia.ethpandaops.io",
   "contracts": {
     "LeashPolicy": {
-      "address": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
-      "deployTx": "0x51fff332901331efd2fa049f9b1e5692ffeefebd9257849c2832c89ab460bfe2",
-      "block": 12274741,
+      "address": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "deployTx": "0x68e5eab27d11e58a825249f15b9f233d96c7ef51091d29623af98ce0401368dd",
+      "block": 12275135,
       "sourcify": "exact_match",
       "abi": [
         {
@@ -447,6 +447,30 @@
         },
         {
           "type": "function",
+          "name": "requestForTask",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "taskId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
           "name": "requestIdsOf",
           "inputs": [
             {
@@ -565,6 +589,24 @@
         },
         {
           "type": "function",
+          "name": "setVerifier",
+          "inputs": [
+            {
+              "name": "verifier",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "allowed",
+              "type": "bool",
+              "internalType": "bool"
+            }
+          ],
+          "outputs": [],
+          "stateMutability": "nonpayable"
+        },
+        {
+          "type": "function",
           "name": "spentOn",
           "inputs": [
             {
@@ -625,6 +667,30 @@
               "name": "",
               "type": "address",
               "internalType": "contract ISwapAdapter"
+            }
+          ],
+          "stateMutability": "view"
+        },
+        {
+          "type": "function",
+          "name": "verifierAllowed",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "verifier",
+              "type": "address",
+              "internalType": "address"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "",
+              "type": "bool",
+              "internalType": "bool"
             }
           ],
           "stateMutability": "view"
@@ -774,8 +840,38 @@
           "anonymous": false
         },
         {
+          "type": "event",
+          "name": "VerifierSet",
+          "inputs": [
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "verifier",
+              "type": "address",
+              "indexed": true,
+              "internalType": "address"
+            },
+            {
+              "name": "allowed",
+              "type": "bool",
+              "indexed": false,
+              "internalType": "bool"
+            }
+          ],
+          "anonymous": false
+        },
+        {
           "type": "error",
           "name": "AlreadyForwarded",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "BadDeadline",
           "inputs": []
         },
         {
@@ -863,12 +959,28 @@
         },
         {
           "type": "error",
+          "name": "TaskPending",
+          "inputs": [
+            {
+              "name": "id",
+              "type": "uint256",
+              "internalType": "uint256"
+            }
+          ]
+        },
+        {
+          "type": "error",
           "name": "TransferFailed",
           "inputs": []
         },
         {
           "type": "error",
           "name": "UnknownEscrow",
+          "inputs": []
+        },
+        {
+          "type": "error",
+          "name": "VerifierNotAllowed",
           "inputs": []
         },
         {
@@ -1013,7 +1125,8 @@
     "owner": [
       "setDailyCap(address,uint256)",
       "approve(uint256)",
-      "cancel(uint256)"
+      "cancel(uint256)",
+      "setVerifier(address,bool)"
     ]
   },
   "notes": "Sepolia gas is repriced vs local EVMs (a 1.2KB create estimates ~2.1M on the node, ~320k in revm): use the node estimate (forge --skip-simulation) or a generous fixed gas limit.",
@@ -1024,7 +1137,17 @@
       "agentRole": "0xa6cb9f8203b28e9e72a1472885b8739444cf2edc0c542f46d970aaa355c9e273",
       "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
       "cap": "200000000000000",
-      "mintTx": "0x88b342deadcf2e82c6a0541983f0689217c85e29326e8f9942dcb66491619a25"
+      "mintTx": "0x88b342deadcf2e82c6a0541983f0689217c85e29326e8f9942dcb66491619a25",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "rewire": {
+        "guardBatchTx": "0x6092862ba8df37c8f5979f66d6095467e1d9ca122013f54729251d8aad00af1c",
+        "roleBatchTx": "0x492fab47aeee5cb8a1ca934e0d06ca32fa0b737eee4503bb616d20151e81ce00",
+        "setCapTx": "0x9f404518e145d37fdb4bdfa977438e0ceeee07121c54f71057aa873a0336e718",
+        "approvePolicyTx": "0xfc46831df886c413e3d736ad1e37a94cd2e062f73f7fe5438e3f4340e71b0479",
+        "setVerifierTx": "0x2660acc1bc9cd0eed30d1b2b5b34accadb0c873670cacc46d04c67d55c8597c2",
+        "revokeOldPolicyAllowanceTx": "0x09e1f09db3efe63061277dc6b419f157fdd77021bb339c5985870ceb004bc20b"
+      }
     },
     "buyer": {
       "account": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
@@ -1032,7 +1155,17 @@
       "agentRole": "0xaa9dee029e7a83efe1419c0666e117bbf13215aa5a50cbb0d7d0bd4851af9051",
       "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
       "cap": "100000000000000",
-      "adopted": true
+      "adopted": true,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "rewire": {
+        "guardBatchTx": "0xef31aa5ad09808a91ee4724bf22724ee3df4917fd1059b97f32444ef153bbe87",
+        "roleBatchTx": "0xd025cec19783628eb2357c565005549a3e0ab1a34e19356cdb7271242355aedc",
+        "setCapTx": "0xf0e2be082d65c3d12709d75a72eb73ea190086ee9873744fd961a59d5825b246",
+        "approvePolicyTx": "0xf3f017ed4ee67e1e60cb17df58c9252f10aa2c5350f63a0be33d044ff250ed4f",
+        "setVerifierTx": "0x8b3d4993e7717a7604e2673bfb2289560476c37071929a6670175f8fd4540b57",
+        "revokeOldPolicyAllowanceTx": "0x7592c344eaa94ccb79c6719cec6c61049e80002250fa9ddd697d9e996828fb0e"
+      }
     },
     "scout": {
       "account": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df",
@@ -1040,85 +1173,245 @@
       "agentRole": "0x3f9a4913b70c44533e7c6ef27c6d79d6de159245ae8b57c93920e2ef4104372a",
       "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       "cap": "5000000",
-      "mintTx": "0xf9eb6e565114f7d6204e827b3b4c16bf95930c0c89e791f12d12f9e6e6f15e79"
+      "mintTx": "0xf9eb6e565114f7d6204e827b3b4c16bf95930c0c89e791f12d12f9e6e6f15e79",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "rewire": {
+        "guardBatchTx": "0xe9d30b0547e368582d40788b4285f163afd07665d261415b8993394de090cb2f",
+        "roleBatchTx": "0x64ea9a095f27d352395401664948c7ea30bd91f4381c423b7a14b0c0fcbd432d",
+        "setCapTx": "0x15a2478112efcf5b498d5a2e6d65434e677ba24a073218d7be7830e9c1f55551",
+        "approvePolicyTx": "0x009284946fdd5710914c06684b5bfb6c8af1a68803897f09dfade8133272a3a6",
+        "setVerifierTx": "0x4efa4dd5a7a713b610b8f1e4241f62cceb85bbc099b7b56ae1884915f58e5e27",
+        "revokeOldPolicyAllowanceTx": "0x88dff472c10b43924ab57aeed7cd94378ed88d69d637723a6150c8c9a3e10fc2"
+      }
     }
   },
   "demo": {
     "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+    "script": "blox/blox-demo.mjs",
     "steps": {
       "stateKey": "demo",
       "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
-      "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
       "escrow": "0xd7bCae625aae167C625d2202aDB7D2907903d8DE",
       "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
-      "startedAt": "2026-12-05T08:23:34.187Z",
+      "startedAt": "2026-12-05T09:44:31.827Z",
       "pay": {
-        "tx": "0x8167b2751b6b718d52c372289070e0b43993336e0c045762664d343d91ea2279",
+        "tx": "0x166d200c0373e22774216827e867102a312c3087564840c6ee31ee20a77004de",
         "inner": [
           "COMPLETED"
         ],
-        "escrowId": "0xeed6ee2ac9560c2b8f52a02ccb49ce8b473f8a61296b71f5738ab58f519669ef",
+        "escrowId": "0x525a662633228d2495b908566fce3a1740e305d826e05a2b132e4385e12da9eb",
         "escrowStatus": "Funded",
         "usdcEscrowed": "1.0",
         "agentId": "11659",
-        "wethSpent": "0.000021383534163072",
-        "spentToday": "0.000021383534163072"
+        "wethSpent": "0.000021391904007666",
+        "spentToday": "0.000149694833703188"
       },
       "payOverCap": {
         "refused": true,
-        "tx": "0x293bd5d349abc828e34626f66cd29c6cbb6f6667f27cda6ad2da1cf2852fc688",
+        "tx": "0x5a591cc04d7035bc8c4a88fe8d9c873d3a3554138dfa7610ee78c9e5389b2fd1",
+        "policyError": "CapExceeded",
+        "policyErrorArgs": [
+          "149694833703188",
+          "200000000000001",
+          "200000000000000"
+        ],
         "receiptStatus": "success",
         "inner": [
           "FAILED"
         ],
-        "reason": "landed, inner FAILED: LeashPolicy CapExceeded (0x0cf95ce5)",
-        "spentTodayAfter": "0.000021383534163072"
+        "reason": "landed, inner FAILED: LeashPolicy CapExceeded(149694833703188, 200000000000001, 200000000000000)",
+        "spentTodayAfter": "0.000149694833703188"
       },
       "request": {
-        "tx": "0x15e042fd59f01952a904b4c390314f23e16a24eaf33a0465d4483c986b1c8449",
-        "id": "1",
+        "tx": "0x424968af07bce3407ca2bee9017cf2b6842ba12142b30ebc5008d58b2aa729fe",
+        "id": "5",
+        "taskId": "0xe92ae49c0b1f2942dd261b2fcdaabdca62f8b8fdb89a3e7ab766b27eab8837f8",
         "status": "PENDING",
         "maxInWeth": "0.0005",
         "usdcOut": "5.0"
       },
       "agentApprove": {
         "refused": true,
-        "tx": "0x2017e5417f8c7e895f8bb283c1c9bd4972de3956cfb0cf653e5746a58c3394c4",
+        "tx": "0xc5927432035451d6ba61d65d590bcdafee3b961863791920e2edcdc35bf503dd",
         "receiptStatus": "reverted",
-        "statusAfter": "PENDING",
-        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24, replayed): the agent role holds no grant for this selector",
+        "statusAfter": "PENDING"
       },
       "agentSetDailyCap": {
         "refused": true,
-        "tx": "0x25af4be132089560e38fbd56caea74566e8628ee1d251e786d7807cad838cb78",
+        "tx": "0x9766eb6db92b15ded450c638b5c76bdd0f23bc0aeaa2ba399196c333b228767c",
         "receiptStatus": "reverted",
-        "capAfter": "0.0002",
-        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24, replayed): the agent role holds no grant for this selector",
+        "capAfter": "0.0002"
       },
       "agentErc20Approve": {
         "refused": true,
-        "tx": "0x6a8e19c6976860c3cd0782bec842e880857c99df33220fd1e405966cb823c84a",
+        "tx": "0x8a7481499f87bc689b5bb9a5f3a0ef97bc873eeacd9df70481a491c19744653e",
         "receiptStatus": "reverted",
-        "allowanceAfter": "0",
-        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+        "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24, replayed): the agent role holds no grant for this selector",
+        "allowanceAfter": "0"
       },
       "ownerApprove": {
-        "tx": "0x092e7c7bfefea6c23603c07305bc75c7b4cf15a5744e09cda0a541edb143e6c0",
-        "id": "1",
+        "tx": "0x1bdb4d4e2aaad384685342abd7744dea2a09254b6ec8f575e0b22252628ed60c",
+        "id": "5",
         "status": "APPROVED",
-        "escrowId": "0x2a53a3a91733ab7295f76d46d69116b0a60f7138c45955af1a60448019e3f886",
+        "escrowId": "0x9dd6434e6f8f8c4a9203dd0f4dafed08565cb7b62879665667966e63b383d2bb",
         "escrowStatus": "Funded",
         "usdcEscrowed": "5.0",
-        "spentToday": "0.000128301574107824"
+        "spentToday": "0.000256654575349001"
       },
       "cancel": {
-        "requestTx": "0x10f631e72f3895dafd3baf27e265c44dd5e4565ca63a5fa6709bac8e67bd39c4",
-        "cancelTx": "0xcdfec0cfc4d8b798b7fe9543811b3cfdb75c5bccff7a89614159306b0cf7e0ca",
-        "id": "2",
+        "requestTx": "0x6b5d85c585e0837e0c04a8b77ccbb3720211c9c7850c4009138555c64914f1eb",
+        "cancelTx": "0x11e81cd7b19f7b7ceae07c215678a9f15db0b9733d2ec1f2945e17ffc2e74fe2",
+        "id": "6",
         "status": "CANCELLED"
       },
-      "finishedAt": "2026-12-05T08:24:52.995Z"
+      "agentVerifier": {
+        "refused": true,
+        "tx": "0xfefdcd3a8c7a55d80ce96e34de5fe4466c30d30c2361426beb42543a1a87e061",
+        "policyError": "VerifierNotAllowed",
+        "policyErrorArgs": [],
+        "receiptStatus": "success",
+        "inner": [
+          "FAILED"
+        ],
+        "reason": "landed, inner FAILED: LeashPolicy VerifierNotAllowed()",
+        "verifier": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+        "spentTodayAfter": "0.000256654575349001"
+      },
+      "agentDeadline": {
+        "refused": true,
+        "tx": "0x2d5dd93e2c49bf8e9e8a8b0d28d6c4d8051a4e8bb3efdc5e213b4bfd3b6284f1",
+        "policyError": "BadDeadline",
+        "policyErrorArgs": [],
+        "receiptStatus": "success",
+        "inner": [
+          "FAILED"
+        ],
+        "reason": "landed, inner FAILED: LeashPolicy BadDeadline()",
+        "deadline": "1799142507",
+        "maxTtlSeconds": "2592000",
+        "spentTodayAfter": "0.000256654575349001"
+      },
+      "agentTaskPending": {
+        "refused": true,
+        "tx": "0x9e825d8ca1f279c505d6f5ff0ca0b1c4b952b6c3104b2c11d161bbabaec25c6e",
+        "policyError": "TaskPending",
+        "policyErrorArgs": [
+          "7"
+        ],
+        "receiptStatus": "success",
+        "inner": [
+          "FAILED"
+        ],
+        "reason": "landed, inner FAILED: LeashPolicy TaskPending(7)",
+        "requestTx": "0x2f380a7590d2e22d995d564972022496ad49c8e372e6413d05004a3a5cb49ab7",
+        "id": "7",
+        "taskId": "0xbe6efa74f8444f42fab85c9dc000fa74aba89f9cf7669ef302cf408ebb372bf8",
+        "statusAfter": "PENDING",
+        "spentTodayAfter": "0.000256654575349001",
+        "cancelTx": "0xc849a77da3fae4220ea44315615261bf86382f51f89b7d4902459872f910a48a",
+        "status": "CANCELLED"
+      },
+      "finishedAt": "2026-12-05T09:51:48.935Z"
     },
-    "script": "blox/blox-demo.mjs"
-  }
+    "strayRequest2CancelTx": "0x09421338474148633de95c35577f8ce33c4666de5da078ae80e17bb25de1a274",
+    "note": "request 2 was filed by a first run that stopped on an RPC error before its owner cancel; it was cancelled by the owner before this run. Ids 1, 3 and 4 belong to that first run (approved, cancelled, cancelled)."
+  },
+  "superseded": [
+    {
+      "LeashPolicy": {
+        "address": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+        "deployTx": "0x51fff332901331efd2fa049f9b1e5692ffeefebd9257849c2832c89ab460bfe2",
+        "block": 12274741,
+        "sourcify": "exact_match",
+        "why": "no verifier allowlist, unbounded deadline, a task id could be squatted by a pending request (red-team holes, fixed in LeashPolicy setVerifier/BadDeadline/TaskPending)",
+        "leashAccounts": {
+          "demo": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+          "buyer": "0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f",
+          "scout": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df"
+        },
+        "demo": {
+          "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+          "steps": {
+            "stateKey": "demo",
+            "account": "0x160867a753C4b96DF71D03488Abaaf60aCf268b9",
+            "policy": "0x15dbe9aaA8fb18bdEAd4239133d9C2493817daba",
+            "escrow": "0xd7bCae625aae167C625d2202aDB7D2907903d8DE",
+            "agent": "0x298e9209D330541191Eaa9d271e732A1989e9A6e",
+            "startedAt": "2026-12-05T08:23:34.187Z",
+            "pay": {
+              "tx": "0x8167b2751b6b718d52c372289070e0b43993336e0c045762664d343d91ea2279",
+              "inner": [
+                "COMPLETED"
+              ],
+              "escrowId": "0xeed6ee2ac9560c2b8f52a02ccb49ce8b473f8a61296b71f5738ab58f519669ef",
+              "escrowStatus": "Funded",
+              "usdcEscrowed": "1.0",
+              "agentId": "11659",
+              "wethSpent": "0.000021383534163072",
+              "spentToday": "0.000021383534163072"
+            },
+            "payOverCap": {
+              "refused": true,
+              "tx": "0x293bd5d349abc828e34626f66cd29c6cbb6f6667f27cda6ad2da1cf2852fc688",
+              "receiptStatus": "success",
+              "inner": [
+                "FAILED"
+              ],
+              "reason": "landed, inner FAILED: LeashPolicy CapExceeded (0x0cf95ce5)",
+              "spentTodayAfter": "0.000021383534163072"
+            },
+            "request": {
+              "tx": "0x15e042fd59f01952a904b4c390314f23e16a24eaf33a0465d4483c986b1c8449",
+              "id": "1",
+              "status": "PENDING",
+              "maxInWeth": "0.0005",
+              "usdcOut": "5.0"
+            },
+            "agentApprove": {
+              "refused": true,
+              "tx": "0x2017e5417f8c7e895f8bb283c1c9bd4972de3956cfb0cf653e5746a58c3394c4",
+              "receiptStatus": "reverted",
+              "statusAfter": "PENDING",
+              "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+            },
+            "agentSetDailyCap": {
+              "refused": true,
+              "tx": "0x25af4be132089560e38fbd56caea74566e8628ee1d251e786d7807cad838cb78",
+              "receiptStatus": "reverted",
+              "capAfter": "0.0002",
+              "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+            },
+            "agentErc20Approve": {
+              "refused": true,
+              "tx": "0x6a8e19c6976860c3cd0782bec842e880857c99df33220fd1e405966cb823c84a",
+              "receiptStatus": "reverted",
+              "allowanceAfter": "0",
+              "reason": "reverted SignerNotAuthorized(0x298e9209D330541191Eaa9d271e732A1989e9A6e) (0x3b94fe24): the agent role holds no grant for this selector"
+            },
+            "ownerApprove": {
+              "tx": "0x092e7c7bfefea6c23603c07305bc75c7b4cf15a5744e09cda0a541edb143e6c0",
+              "id": "1",
+              "status": "APPROVED",
+              "escrowId": "0x2a53a3a91733ab7295f76d46d69116b0a60f7138c45955af1a60448019e3f886",
+              "escrowStatus": "Funded",
+              "usdcEscrowed": "5.0",
+              "spentToday": "0.000128301574107824"
+            },
+            "cancel": {
+              "requestTx": "0x10f631e72f3895dafd3baf27e265c44dd5e4565ca63a5fa6709bac8e67bd39c4",
+              "cancelTx": "0xcdfec0cfc4d8b798b7fe9543811b3cfdb75c5bccff7a89614159306b0cf7e0ca",
+              "id": "2",
+              "status": "CANCELLED"
+            },
+            "finishedAt": "2026-12-05T08:24:52.995Z"
+          },
+          "script": "blox/blox-demo.mjs"
+        }
+      }
+    }
+  ]
 }

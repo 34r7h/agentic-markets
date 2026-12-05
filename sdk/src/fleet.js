@@ -10,7 +10,7 @@
 // Every step reads the chain first, so a rerun finishes a half-done spawn and never mints twice.
 import fs from 'node:fs';
 import path from 'node:path';
-import { erc20Abi, formatEther, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
+import { erc20Abi, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
 import {
   BLOX_DIR, DEPLOYMENTS, FLEET_FILE, REPO, SEPOLIA, chain, ensureKey, keyAccount, publicClient as pub, readJson, send, until,
   walletFor, writeJson,
@@ -29,10 +29,11 @@ const registryAbi = parseAbi([
 ]);
 const accountOwnerAbi = parseAbi(['function owner() view returns (address)']);
 
-const bit = (n) => 1n << BigInt(n);
-const withAdmin = (n) => bit(n) | bit(n + 128);
-// What each agent holds on its own subname: SET_SUBREGISTRY, SET_RESOLVER (with admin) and CAN_TRANSFER.
-const AGENT_NAME_ROLES = withAdmin(20) | withAdmin(24) | bit(28 + 128);
+// What each agent key holds on its own subname: nothing. After the mint the agent key never touches its name (the
+// parent's owner writes the records through its resolver and unregisters on prune, from its root roles), and any role
+// here (SET_RESOLVER, SET_SUBREGISTRY, CAN_TRANSFER) would let a leaked agent key repoint or move the name.
+// scripts/lock-names.mjs strips the roles names spawned before this from their agent keys.
+export const AGENT_NAME_ROLES = 0n;
 
 export function deployments() {
   const d = readJson(DEPLOYMENTS);
@@ -46,6 +47,17 @@ export function deployments() {
 
 export const fleetState = () => readJson(FLEET_FILE);
 const saveFleet = (f) => writeJson(FLEET_FILE, f);
+
+/**
+ * The five payer checks for `name`, read from chain now, anchored to this fleet: the name must sit directly under the
+ * fleet file's parent and name the deployed LeashPolicy with its on-chain cap. Every payer path goes through here.
+ * `client` defaults to the Sepolia client (a test passes a reader that fakes a lookalike's records).
+ */
+export function resolveAgent(name, { client = pub } = {}) {
+  return resolveAgentName({
+    client, name, chainId: chain.id, registry: SEPOLIA.identity, parent: fleetState().parent?.name, policy: deployments().policy,
+  });
+}
 
 function tokenAddress(token) {
   const { tokens } = deployments();
@@ -89,19 +101,21 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     log('funded agent key', agentKey.address);
   }
 
-  // 1. the account (blox/, L1)
+  // 1. the account (blox/, L1). An existing account goes through setup too (idempotent, chain read first): a pruned
+  //    label's account had its agent role removed, and re-spawning it must grant the role again.
   if (account) a.account = getAddress(account);
-  if (!a.account) {
-    const blox = await bloxModule();
-    if (!blox?.setupLeashAccount) {
-      save();
-      return { entry: a, pending: 'account: blox/leash-account.mjs (setupLeashAccount) is not on disk yet; pass --account' };
-    }
-    const r = await blox.setupLeashAccount({ agent: agentKey.address, cap: capUnits, token: tokenAddr, stateKey: label });
-    a.account = getAddress(r.account);
-    a.accountTxs = r.txs;
+  const blox = await bloxModule();
+  if (!a.account && !blox?.setupLeashAccount) {
     save();
+    return { entry: a, pending: 'account: blox/leash-account.mjs (setupLeashAccount) is not on disk yet; pass --account' };
   }
+  if (blox?.setupLeashAccount) {
+    const r = await blox.setupLeashAccount({ agent: agentKey.address, cap: capUnits, token: tokenAddr, stateKey: label, account: a.account });
+    if (a.account && getAddress(r.account) !== a.account) throw new Error(`blox state for ${label} holds ${r.account}, not ${a.account}`);
+    a.account = getAddress(r.account);
+    if (Object.keys(r.txs).length) a.accountTxs = r.txs;
+    save();
+  } else log('NOTE: blox/leash-account.mjs is not on disk; the agent role on', a.account, 'is not checked');
   const owner = getAddress(await pub.readContract({ address: a.account, abi: accountOwnerAbi, functionName: 'owner' }));
   if (owner !== accountOwner.address) throw new Error(`account ${a.account} is owned by ${owner}, not blox-owner.key`);
 
@@ -158,20 +172,21 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     policy, token: tokenAddr, cap: capUnits, consent,
     paymentPreference: [{ chainId: chain.id, address: deployments().tokens.USDC }],
   });
-  const current = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+  const current = await resolveAgent(name);
   if (!current.verified || current.leash.cap !== capUnits || current.leash.token !== tokenAddr || current.leash.policy !== policy) {
     const rc = await send(ownerWallet, { address: parent.resolver, abi: permissionedResolverAbi, functionName: 'multicall', args: [recordCalls(name, records)] });
     a.recordsTx = rc.transactionHash; save();
     log('records written', rc.transactionHash);
   }
   Object.assign(a, { token: tokenAddr, cap: capUnits.toString(), decimals, policy, spawnedAt: a.spawnedAt || new Date().toISOString() });
-  delete a.prunedAt;
+  // a re-spawn: the role is granted again above, so the next prune must revoke it again
+  delete a.prunedAt; delete a.roleRevokedTx;
   save();
 
   const checks = await until(async () => {
-    const r = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+    const r = await resolveAgent(name);
     return r.verified ? r : null;
-  }, `${name} to verify`, 15, 3000).catch(() => resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity }));
+  }, `${name} to verify`, 15, 3000).catch(() => resolveAgent(name));
   const { policyAbi } = deployments();
   const capOnChain = await pub.readContract({ address: policy, abi: policyAbi, functionName: 'dailyCap', args: [a.account, tokenAddr] }).catch(() => null);
   if (capOnChain !== capUnits) log(`NOTE: ${name}'s leash.cap record is ${capUnits}, LeashPolicy.dailyCap is ${capOnChain}: blox setup sets the on-chain cap`);
@@ -193,9 +208,13 @@ export async function prune({ label, log = console.log }) {
   if (a.account && a.agentKey && !a.roleRevokedTx) {
     const blox = await bloxModule();
     if (blox?.revokeAgent) {
+      // revokeAgent answers { removedRole, tx }: record the tx only when a role was found and removed
       const r = await blox.revokeAgent(a.account, a.agentKey);
-      a.roleRevokedTx = r?.hash || r?.txs || true;
-      log('agent role revoked on', a.account);
+      if (r.tx) {
+        a.roleRevokedTx = r.tx;
+        log('agent role', r.removedRole, 'revoked on', a.account, r.tx);
+      } else log('no role on', a.account, 'holds', a.agentKey, '(already revoked)');
+      saveFleet(fleet);
     } else log('PENDING: blox/leash-account.mjs revokeAgent is not on disk; the agent role on', a.account, 'is still granted');
   }
   const rc = await send(nameOwner, {
@@ -210,7 +229,7 @@ export async function prune({ label, log = console.log }) {
   }
   a.prunedAt = new Date().toISOString();
   saveFleet(fleet);
-  const after = await resolveAgentName({ client: pub, name, chainId: chain.id, registry: SEPOLIA.identity });
+  const after = await resolveAgent(name);
   return { entry: a, verifiedAfter: after.verified, addressAfter: after.address };
 }
 
@@ -220,5 +239,3 @@ export async function reputationOf(agentId) {
   const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), [SEPOLIA.escrow], 'proofpay', ''] });
   return { count, average: count ? Number(value) / 10 ** dec : 0 };
 }
-
-export const fmtEth = formatEther;

@@ -7,6 +7,7 @@ import "../src/UniswapV3Adapter.sol";
 
 /// Sepolia: UniswapV3Adapter on SwapRouter02, then LeashPolicy on the live ProofPayEscrow.
 /// DEPLOYER_KEY is read from the environment (loaded from ~/.config/proofpay-ethglobal/*.key, never printed).
+/// ADAPTER, when set, reuses a deployed UniswapV3Adapter and deploys only the policy.
 /// forge script script/DeployLeash.s.sol --rpc-url sepolia --broadcast
 contract DeployLeash is Script {
     address constant ESCROW = 0xd7bCae625aae167C625d2202aDB7D2907903d8DE;
@@ -14,7 +15,8 @@ contract DeployLeash is Script {
 
     function run() external returns (UniswapV3Adapter adapter, LeashPolicy policy) {
         vm.startBroadcast(vm.envUint("DEPLOYER_KEY"));
-        adapter = new UniswapV3Adapter(ROUTER02);
+        address reuse = vm.envOr("ADAPTER", address(0));
+        adapter = reuse == address(0) ? new UniswapV3Adapter(ROUTER02) : UniswapV3Adapter(reuse);
         policy = new LeashPolicy(ESCROW, address(adapter));
         vm.stopBroadcast();
         console.log("UniswapV3Adapter", address(adapter));

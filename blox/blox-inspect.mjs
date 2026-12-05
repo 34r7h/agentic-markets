@@ -1,14 +1,18 @@
 // Reads the governed account's guard and roles back from chain: every registered function with its whitelist, every
-// role with its wallets and permissions. Usage: node blox-inspect.mjs [account]
-import { getAddress } from 'viem';
+// role with its wallets and permissions. Usage: node blox-inspect.mjs [account | state key]   (default: buyer)
+import { getAddress, isAddress } from 'viem';
 import { GuardController, EngineBlox } from '@bloxchain/sdk';
 import { keyFile } from './keys.mjs';
-import { chain, publicClient, accountFromKeyFile, readState, bigintJson, FN, OLD_FUND } from './common.mjs';
+import { chain, publicClient, accountFromKeyFile, readState, bigintJson, FN } from './common.mjs';
 
 const owner = accountFromKeyFile(keyFile('owner'));
-const account = getAddress(process.argv[2] || readState().account || '0xDb0D5863AE47b7c970fD9ff41F758661298c0F2f');
+// The state file keeps one entry per state key under `accounts` (leash-account.mjs remember()).
+const arg = process.argv[2] || 'buyer';
+const rec = readState().accounts?.[arg];
+if (!isAddress(arg) && !rec?.account) throw new Error(`${arg} is neither an address nor a state key with an account`);
+const account = getAddress(isAddress(arg) ? arg : rec.account);
 const g = new GuardController(publicClient, undefined, account, chain, owner.address);
-const names = Object.fromEntries([...Object.entries(FN).map(([k, f]) => [f.selector.toLowerCase(), k]), [OLD_FUND.selector.toLowerCase(), 'old fund']]);
+const names = Object.fromEntries(Object.entries(FN).map(([k, f]) => [f.selector.toLowerCase(), k]));
 const fns = [];
 for (const s of await g.getSupportedFunctions(owner.address)) {
   const sel = s.slice(0, 10).toLowerCase();

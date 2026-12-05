@@ -5,9 +5,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { formatUnits, parseUnits, parseAbi } from 'viem';
-import { publicClient as pub } from './config.js';
-import { fleetAgent, pay, pending, request, resolveAgent, spending } from './leash.js';
+import { formatUnits, parseAbi } from 'viem';
+import { chain, publicClient as pub } from './config.js';
+import { pay, pending, request, resolveAgent, spending } from './leash.js';
 import { preferredToken } from './ens.js';
 
 const AGENT = process.env.LEASH_AGENT || 'buyer';
@@ -22,18 +22,13 @@ const tokenInfo = async (address) => ({
   symbol: await pub.readContract({ address, abi: meta, functionName: 'symbol' }),
 });
 
-/** The payee's preferred token sets the units of `amount`. */
-async function amountOutFor(name, amount) {
-  const r = await resolveAgent(name);
-  const t = preferredToken(r.paymentPreference, 11155111) || fleetAgent(AGENT).token;
-  const info = await tokenInfo(t);
-  return { amountOut: parseUnits(String(amount), info.decimals), token: info };
-}
-
-function summary(r, token) {
+// pay and request take `amount` as a decimal string: the SDK resolves the payee once, and that one hardened resolution
+// sets the token, its units and the agent paid (a second resolve here could see different records).
+function summary(r) {
+  const token = r.out;
   const out = { status: r.status, reason: r.reason, tx: r.tx && `https://sepolia.etherscan.io/tx/${r.tx}`, escrowId: r.escrowId, requestId: r.id };
   if (r.payee) out.payee = r.payee;
-  if (r.p) {
+  if (r.p && token) {
     out.amountOut = `${formatUnits(r.p.amountOut, token.decimals)} ${token.symbol}`;
     out.maxIn = r.p.maxIn; out.tokenIn = r.p.tokenIn; out.remainingToday = r.remaining;
   }
@@ -48,28 +43,22 @@ const payArgs = {
 };
 
 server.registerTool('leash_resolve', {
-  description: 'Read an agent name\'s five payer checks on chain (declared, ensip25, registrationFile, payee, consent). Pay only a name that verifies.',
+  description: 'Read an agent name\'s five payer checks on chain (declared: a direct subname of the fleet parent naming an agent; ensip25; registrationFile; payee; consent: the owner\'s consent under the deployed LeashPolicy and its on-chain cap). Pay only a name that verifies.',
   inputSchema: { name: z.string() },
 }, wrap(async ({ name }) => {
   const r = await resolveAgent(name);
-  return { name: r.name, verified: r.verified, checks: r.checks, problems: r.problems, agentId: r.agentId, payee: r.payee, leash: r.leash, preferredToken: preferredToken(r.paymentPreference, 11155111) };
+  return { name: r.name, verified: r.verified, checks: r.checks, problems: r.problems, agentId: r.agentId, payee: r.payee, leash: r.leash, preferredToken: preferredToken(r.paymentPreference, chain.id) };
 }));
 
 server.registerTool('leash_pay', {
   description: `Pay a verified agent by name from ${AGENT}'s leashed account, swapped through Uniswap into the payee's token if needed, escrowed until a verifier releases it. Refuses a name that fails a check, and refuses over today's cap (use leash_request).`,
   inputSchema: payArgs,
-}, wrap(async ({ name, amount, task }) => {
-  const { amountOut, token } = await amountOutFor(name, amount);
-  return summary(await pay({ from: AGENT, to: name, amountOut, task }), token);
-}));
+}, wrap(async ({ name, amount, task }) => summary(await pay({ from: AGENT, to: name, amount, task }))));
 
 server.registerTool('leash_request', {
   description: 'File an over-cap payment as PENDING for the owner\'s one tap. Nothing moves until the owner approves.',
   inputSchema: { ...payArgs, ttl_minutes: z.number().positive().max(1440).default(60) },
-}, wrap(async ({ name, amount, task, ttl_minutes }) => {
-  const { amountOut, token } = await amountOutFor(name, amount);
-  return summary(await request({ from: AGENT, to: name, amountOut, task, ttlSec: Math.round(ttl_minutes * 60) }), token);
-}));
+}, wrap(async ({ name, amount, task, ttl_minutes }) => summary(await request({ from: AGENT, to: name, amount, task, ttlSec: Math.round(ttl_minutes * 60) }))));
 
 server.registerTool('leash_spending', {
   description: `${AGENT}'s daily cap, spent today, remaining, balance and ERC-8004 reputation.`,
