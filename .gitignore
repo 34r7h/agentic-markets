@@ -7,3 +7,6 @@ contracts/broadcast/*/31337/
 contracts/broadcast/**/dry-run/
 .video/
 hedera/.scratch/
+contracts/out-tachi/
+contracts/cache-tachi/
+tachi/state/
