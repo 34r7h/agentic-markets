@@ -1,6 +1,6 @@
 # LEASH: agent money you can sleep through
 
-Spec v1.1 (SirKit's L1 notes folded in 07:55 UTC), frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
+Spec v1.2 (ENS fleet as built, 2026-12-05 08:20 UTC; v1.1 folded in SirKit's L1 notes), frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
 (governed account, review before settle), ProofPay's verify-then-pay escrow with ERC-8004 reputation (Henrich), the ENS
 fleet with spawn and prune (ENS prize brief), lol's attacks-first video, and merlin's rule that the ENS to ERC-8004 vouch
 is re-read on chain at payment time. Nothing is built until this spec is agreed. Every change to it is a commit to this
@@ -54,7 +54,7 @@ Each beat below is a real Sepolia transaction or a real refusal with nothing sen
                                                                  v
                                      ProofPayEscrow (verify-then-pay) ──release──> payee + ERC-8004 reputation
  ENS (ENSv2, Sepolia): <agent>.<parent>.eth → addr = its BasicAccount; ENSIP-25/26 agent link; ENSIP-31 token;
-                       leash.policy, leash.cap, leash.consent text records
+                       leash.policy, leash.token, leash.cap, leash.consent text records
 ```
 
 ### 4.1 Contracts (Sepolia; the same bytecode on Hedera testnet)
@@ -101,8 +101,10 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
 
 ### 4.2 ENS fleet (Sepolia ENSv2)
 
-- **Parent:** a LEASH parent name registered through the ENSv2 ETHRegistrar, with a UserRegistry under it. If
-  registration fails, fall back to `proofpay-agents.eth`.
+- **Parent:** `leashed.eth`, registered through the ENSv2 ETHRegistrar (expiry 2027-12-05), with the fleet's
+  UserRegistry `0x05Ba6C73a78e9E311327058449400334B3FC319b` under it and Permissioned Resolver
+  `0x37A06f89C8278544aa6b0b9E148c90Ce676A97F2`. `sdk/scripts/ens-parent.mjs` is idempotent; addresses and txs are in
+  `deployments/sepolia-fleet.json`.
 - **`spawn(label, cap, token)`:** mints a BasicAccount, grants the agent role (pay and request only), sets the cap,
   registers `label.<parent>.eth`, and sets these records:
   - `addr` = the account;
@@ -110,8 +112,16 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
   - ENSIP-25 `agent-registration`;
   - ENSIP-31 `payment-preference`;
   - `leash.policy` = the LeashPolicy address;
-  - `leash.cap` = the cap;
-  - `leash.consent` = the owner's EIP-712 signature over (name, account, policy, cap).
+  - `leash.token` = the capped token;
+  - `leash.cap` = the cap, in the token's base units;
+  - `leash.consent` = the account owner's EIP-712 signature: domain `{name: 'LEASH', version: '1', chainId,
+    verifyingContract: <LeashPolicy>}`, type `Consent(string name,address account,address token,uint256 cap)`.
+- **Identity to account (the transfer route):** the agent key calls ERC-8004 `register()`, sets its registration file
+  with its agentId, then `transferFrom`s (not `safeTransferFrom`: a BasicAccount has no `onERC721Received`) the
+  identity NFT to its BasicAccount. The registry clears `agentWallet` on transfer, so `getAgentWallet` reads zero and
+  the escrow pays `ownerOf` = the account; the payee check compares the name's `addr` with that. The escrow writes the
+  reputation itself, so the account never signs. The subname token stays on the agent key, because an ENSv2 subname
+  mint to a BasicAccount reverts (simulated).
 - **`prune(label)`:** revokes the agent role on the account, clears the records, and removes the subname.
   `prune --below <rep>` prunes every agent whose ERC-8004 reputation is under the threshold, then respawns.
 - **Payer checks before any money moves** (re-read at payment time):
@@ -119,7 +129,7 @@ error CapExceeded(uint256 spent, uint256 amount, uint256 cap); error NotPending(
   2. The owner attests the agent.
   3. The agent's file lists the name.
   4. The name's address equals the agent's wallet.
-  5. `leash.consent` recovers to the account's owner.
+  5. `leash.consent` recovers to `owner()` of the account the name's `addr` points at.
 
 ### 4.3 SDK, MCP and the agent
 

@@ -1,0 +1,25 @@
+{
+  "name": "leash-sdk",
+  "private": true,
+  "type": "module",
+  "description": "LEASH: the ENS fleet (spawn, prune, payer checks) and the agent SDK on Sepolia",
+  "scripts": {
+    "parent": "node scripts/ens-parent.mjs",
+    "spawn": "node scripts/spawn.mjs",
+    "prune": "node scripts/prune.mjs",
+    "check": "node scripts/check-name.mjs",
+    "mcp": "node src/mcp.js",
+    "agent": "node agent/run.mjs",
+    "e2e:fork": "node test/fork-e2e.mjs"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "viem": "2.58.10",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "leash-mcp": "src/mcp.js"
+  }
+}
