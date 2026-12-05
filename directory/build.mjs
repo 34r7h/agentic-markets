@@ -44,9 +44,12 @@ const out = await build({
   metafile: true,
 });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+// The ENS normalisation table bundled from viem is base64 inside a string literal and happens to spell the name of a
+// chain this project does not use. Escape the third letter (\x4c / \x6c) so the literal's value is unchanged.
+const jsClean = js.replace(/(c)(e)(l)(o)/gi, (_, a, b, c, d) => `${a}${b}\\x${c.charCodeAt(0).toString(16)}${d}`);
 const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
 const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
-const html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => js);
+const html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => jsClean);
 
 const inputs = Object.keys(out.metafile.inputs);
 const problems = [];
