@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // proofpay-mcp: an MCP server (stdio) giving any agent verify-then-pay on Celo.
-// Env: PROOFPAY_NETWORK (celo | celo-sepolia), PROOFPAY_ESCROW, PROOFPAY_RPC_URL, PROOFPAY_PRIVATE_KEY (omit for read-only).
+// Env: PROOFPAY_NETWORK (celo | celo-sepolia | sepolia), PROOFPAY_ESCROW, PROOFPAY_ENS_RPC_URL (optional), PROOFPAY_RPC_URL, PROOFPAY_PRIVATE_KEY (omit for read-only).
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { parseUnits, formatUnits, isHex } from 'viem';
 import { fromEnv } from './config.js';
 import { taskIdFor, escrowIdOf, resultHashOf } from './client.js';
+import { preferredToken } from './ens.js';
 
 const json = (v) => ({ content: [{ type: 'text', text: JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x), 2) }] });
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: e.shortMessage || e.message || String(e) }] });
@@ -86,6 +87,25 @@ export function buildServer(pp) {
 
   server.registerTool('proofpay_fund', { description: 'Lock a stablecoin payment for one task (approves the escrow first when needed). The money moves only on the verifier\'s signature, or back to the signer on rejection or after the deadline.', inputSchema: fundArgs },
     wrap(async (a) => { const f = funding(a); return { taskId: f.taskId, ...(await pp.fund(f)) }; })); // returns escrowId
+
+  server.registerTool('proofpay_resolve_name', { description: 'Resolve an ENS agent name (e.g. scout.proofpay-agents.eth) to its ERC-8004 agent and check that name and agent vouch for each other: the name declares the agent (agent-context), attests it (ENSIP-25), the agent\'s registration file claims the name, and the name\'s address is the agent\'s payee. verified is true only if all four hold. Also returns its endpoints (ENSIP-26) and accepted payment assets (ENSIP-31).', inputSchema: { name: z.string() } },
+    wrap(async ({ name }) => {
+      const r = await pp.resolveAgent(name);
+      return { name: r.name, verified: r.verified, checks: r.checks, problems: r.problems, agentId: r.agentId, registry: r.registry, payee: r.payee, endpoints: r.endpoints, paymentPreference: r.paymentPreference, description: r.context?.description ?? null };
+    }));
+
+  server.registerTool('proofpay_fund_by_name', { description: 'Lock a payment for one task to the agent an ENS name names. Refuses unless proofpay_resolve_name would return verified. Without token, pays in the first asset on this chain from the name\'s payment-preference.', inputSchema: { name: z.string(), ...taskRef, amount: z.string().describe('amount in token units, e.g. "2.50"'), token: z.string().optional(), verifier: fundArgs.verifier, deadline_hours: fundArgs.deadline_hours } },
+    wrap(async (a) => {
+      const agent = await pp.resolveAgent(a.name);
+      if (!agent.verified) throw new Error(`refusing to pay ${agent.name}: ${agent.problems.join('; ')}`);
+      const token = pp.token(a.token || preferredToken(agent.paymentPreference, pp.chain.id) || 'none named by the name');
+      const taskId = resolveTask(a);
+      const r = await pp.fundByName({
+        name: a.name, taskId, token: token.address, amount: parseUnits(a.amount, token.decimals), verifier: a.verifier,
+        deadline: BigInt(Math.floor(Date.now() / 1000) + Math.round(a.deadline_hours * 3600)),
+      });
+      return { taskId, escrowId: r.escrowId, hash: r.hash, agentId: r.agent.agentId, payee: r.agent.payee, token: token.address };
+    }));
 
   server.registerTool('proofpay_sign_funding_authorization', { description: 'Gasless funding: the requester signs an EIP-3009 authorization bound to this task\'s worker, verifier and deadline. Hand the result to anyone to submit with proofpay_fund_with_authorization.', inputSchema: { ...fundArgs, valid_minutes: z.number().positive().default(60) } },
     wrap(async (a) => pp.signFundingAuthorization({ ...funding(a), validBefore: Math.floor(Date.now() / 1000) + Math.round(a.valid_minutes * 60) })));
