@@ -1,0 +1,224 @@
+{
+  "network": "Tachi Bitcoin Signet",
+  "chain": "tachi-signet-1",
+  "evmChainId": 1413695561,
+  "rpc": "https://rpc-signet.tachibtc.com",
+  "explorer": "https://signet.tachibtcscan.com",
+  "owner": {
+    "evm": "0xe1adf55cdd2addd96c2c7cd2e5ca56698ca19e42",
+    "xonly": "946df6e3c33a531dafcd8307f1bf8c28eb3fcfae7c7c1f38dd393e470025abdf",
+    "tachiAddress": "tb1pj3kldc7r8ff3mt7dsvrlr0uv9r4nlnaw037p7wxa8ylywqp9400sdztl25"
+  },
+  "agent": {
+    "evm": "0xb8388142b973a134a553c7fc5565c586bc826ee5",
+    "xonly": "f0d72a05f7c512cb652e27f91838a03e766a6da4063d3779c795c34f22d46780",
+    "tachiAddress": "tb1p7rtj5p0hc5fvkefwylu3sw9q8emx5mdyqc7nw7w8jhp57gk5v7qqfw325t"
+  },
+  "deploy": [
+    {
+      "step": "deploy LeashLite",
+      "hash": "670c82b4b87801bf4cece1a4a11f1d5e0d0773ccc79257fac9daafe1e1ec8a85",
+      "explorer": "https://signet.tachibtcscan.com/tx/670c82b4b87801bf4cece1a4a11f1d5e0d0773ccc79257fac9daafe1e1ec8a85",
+      "status": 1,
+      "gasUsed": 746966,
+      "gasLimit": 943708,
+      "feeReservedSats": 944,
+      "contractAddress": "0x9eac0b60a96de50bbe0725ce211595b06929bdb7",
+      "simulatedGas": 746966,
+      "predictedAddress": "0x9eac0b60a96de50bbe0725ce211595b06929bdb7"
+    },
+    {
+      "step": "deploy LeashTestToken",
+      "hash": "9f04dca70d163f0c816a043cd515c00c8f6cc5c2c7341a4984b8edad77d01356",
+      "explorer": "https://signet.tachibtcscan.com/tx/9f04dca70d163f0c816a043cd515c00c8f6cc5c2c7341a4984b8edad77d01356",
+      "status": 1,
+      "gasUsed": 342745,
+      "gasLimit": 438432,
+      "feeReservedSats": 439,
+      "contractAddress": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2",
+      "simulatedGas": 342745,
+      "predictedAddress": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2"
+    },
+    {
+      "step": "owner setDailyCap + agent gas float",
+      "hash": "56b5dab21e9cbbea2aeaab375bb85c4f5d9748968645419c430d76612498744f",
+      "explorer": "https://signet.tachibtcscan.com/tx/56b5dab21e9cbbea2aeaab375bb85c4f5d9748968645419c430d76612498744f",
+      "status": 1,
+      "gasUsed": 46076,
+      "gasLimit": 67595,
+      "feeReservedSats": 68,
+      "simulatedGas": 46076
+    }
+  ],
+  "contracts": {
+    "LeashLite": "0x9eac0b60a96de50bbe0725ce211595b06929bdb7",
+    "LeashTestToken": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2"
+  },
+  "params": {
+    "dailyCap": "100000000",
+    "supply": "1000000000",
+    "decimals": 6,
+    "agentFloatSats": 3000
+  },
+  "demo": [
+    {
+      "startedAt": "2026-12-05T20:55:24.858Z",
+      "broadcastRefusals": true,
+      "steps": [
+        {
+          "n": 1,
+          "step": "agent pays 40 under the 100/day cap",
+          "from": "agent",
+          "call": "pay(0x08e579c9d33aa41dd426ffbe944bc1977b3850f2, 0x000000000000000000000000000000000000bEEF, 40000000, 0x0000000000000000000000000000000000000000000000000000000000000001)",
+          "expected": "ok",
+          "simulated": "ok",
+          "hash": "04ded8416b91d35f2d18207d0488431160ac7f7a54f5b3258bf827c8c4b5de36",
+          "explorer": "https://signet.tachibtcscan.com/tx/04ded8416b91d35f2d18207d0488431160ac7f7a54f5b3258bf827c8c4b5de36",
+          "status": 1,
+          "gasUsed": 84888,
+          "gasLimit": 116110,
+          "feeReservedSats": 117,
+          "broadcast": true,
+          "outcome": "allowed"
+        },
+        {
+          "n": 2,
+          "step": "agent pays 80 more, past the cap",
+          "from": "agent",
+          "call": "pay(0x08e579c9d33aa41dd426ffbe944bc1977b3850f2, 0x000000000000000000000000000000000000bEEF, 80000000, 0x0000000000000000000000000000000000000000000000000000000000000002)",
+          "expected": "CapExceeded",
+          "simulated": "CapExceeded(40000000, 80000000, 100000000)",
+          "hash": "70fddfbc6dc8d0206f81a8e7b2e39a7899884adc3da4607a02a735c541131b13",
+          "explorer": "https://signet.tachibtcscan.com/tx/70fddfbc6dc8d0206f81a8e7b2e39a7899884adc3da4607a02a735c541131b13",
+          "status": 0,
+          "gasUsed": 29161,
+          "gasLimit": 120000,
+          "feeReservedSats": 120,
+          "error": "execution reverted",
+          "broadcast": true,
+          "outcome": "refused on chain: CapExceeded(40000000, 80000000, 100000000)"
+        },
+        {
+          "n": 3,
+          "step": "agent requests 250 past the cap",
+          "from": "agent",
+          "call": "request(0x08e579c9d33aa41dd426ffbe944bc1977b3850f2, 0x000000000000000000000000000000000000bEEF, 250000000, 0x0000000000000000000000000000000000000000000000000000000000000003, 86400)",
+          "expected": "ok",
+          "simulated": "ok",
+          "hash": "24fa6cfcc580106cfd90aeae13d67b48eca37bc0337c78c1b80588cb515a539c",
+          "explorer": "https://signet.tachibtcscan.com/tx/24fa6cfcc580106cfd90aeae13d67b48eca37bc0337c78c1b80588cb515a539c",
+          "status": 1,
+          "gasUsed": 138053,
+          "gasLimit": 182567,
+          "feeReservedSats": 183,
+          "broadcast": true,
+          "outcome": "allowed",
+          "request": {
+            "id": "1",
+            "amount": "250000000",
+            "status": "PENDING"
+          }
+        },
+        {
+          "n": 4,
+          "step": "owner approves request #1",
+          "from": "owner",
+          "call": "approve(1)",
+          "expected": "ok",
+          "simulated": "ok",
+          "hash": "4eb99888f70708e2dedbb70e4a13c718d54a33c1eee310775e9c41d28fc487b6",
+          "explorer": "https://signet.tachibtcscan.com/tx/4eb99888f70708e2dedbb70e4a13c718d54a33c1eee310775e9c41d28fc487b6",
+          "status": 1,
+          "gasUsed": 58276,
+          "gasLimit": 82845,
+          "feeReservedSats": 83,
+          "broadcast": true,
+          "outcome": "allowed",
+          "request": {
+            "id": "1",
+            "amount": "250000000",
+            "status": "APPROVED"
+          }
+        },
+        {
+          "n": 5,
+          "step": "agent tries setDailyCap to raise its own cap",
+          "from": "agent",
+          "call": "setDailyCap(0x08e579c9d33aa41dd426ffbe944bc1977b3850f2, 1000000000000)",
+          "expected": "NotOwner",
+          "simulated": "NotOwner()",
+          "hash": "55c933f048137171fd130ef26ae7b824e3139d093de0e0838a2bcffef6bfe7f7",
+          "explorer": "https://signet.tachibtcscan.com/tx/55c933f048137171fd130ef26ae7b824e3139d093de0e0838a2bcffef6bfe7f7",
+          "status": 0,
+          "gasUsed": 22113,
+          "gasLimit": 120000,
+          "feeReservedSats": 120,
+          "error": "execution reverted",
+          "broadcast": true,
+          "outcome": "refused on chain: NotOwner()"
+        },
+        {
+          "n": 5,
+          "step": "agent files request #2",
+          "from": "agent",
+          "call": "request(0x08e579c9d33aa41dd426ffbe944bc1977b3850f2, 0x000000000000000000000000000000000000bEEF, 500000000, 0x0000000000000000000000000000000000000000000000000000000000000005, 86400)",
+          "expected": "ok",
+          "simulated": "ok",
+          "hash": "071464f9a23d6bf05b0808a297b8659e40aaadcdae9b35557d7774f05ed5318a",
+          "explorer": "https://signet.tachibtcscan.com/tx/071464f9a23d6bf05b0808a297b8659e40aaadcdae9b35557d7774f05ed5318a",
+          "status": 1,
+          "gasUsed": 120941,
+          "gasLimit": 161177,
+          "feeReservedSats": 162,
+          "broadcast": true,
+          "outcome": "allowed"
+        },
+        {
+          "n": 5,
+          "step": "agent tries to approve its own request #2",
+          "from": "agent",
+          "call": "approve(2)",
+          "expected": "NotOwner",
+          "simulated": "NotOwner()",
+          "hash": "336df363d9b83238e80d181d0a54f1e666332b2724b6497a8bfdec0266eaec9e",
+          "explorer": "https://signet.tachibtcscan.com/tx/336df363d9b83238e80d181d0a54f1e666332b2724b6497a8bfdec0266eaec9e",
+          "status": 0,
+          "gasUsed": 21567,
+          "gasLimit": 120000,
+          "feeReservedSats": 120,
+          "error": "execution reverted",
+          "broadcast": true,
+          "outcome": "refused on chain: NotOwner()"
+        },
+        {
+          "n": 5,
+          "step": "owner cancels request #2",
+          "from": "owner",
+          "call": "cancel(2)",
+          "expected": "ok",
+          "simulated": "ok",
+          "hash": "e7dac6d9af4da16740e7bc72648fed023d6a17bb6c43a247b1edd957da4e348b",
+          "explorer": "https://signet.tachibtcscan.com/tx/e7dac6d9af4da16740e7bc72648fed023d6a17bb6c43a247b1edd957da4e348b",
+          "status": 1,
+          "gasUsed": 27823,
+          "gasLimit": 44779,
+          "feeReservedSats": 45,
+          "broadcast": true,
+          "outcome": "allowed",
+          "request": {
+            "id": "2",
+            "amount": "500000000",
+            "status": "CANCELLED"
+          }
+        }
+      ],
+      "final": {
+        "dailyCap": "100000000",
+        "spentToday": "290000000",
+        "payeeBalance": "290000000",
+        "leashBalance": "710000000"
+      },
+      "finishedAt": "2026-12-05T20:56:04.957Z"
+    }
+  ]
+}

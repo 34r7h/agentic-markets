@@ -16,3 +16,20 @@ runs = 512
 [rpc_endpoints]
 sepolia = "https://rpc.sepolia.ethpandaops.io"
 hedera_testnet = "https://testnet.hashio.io/api"
+
+# Tachi Bitcoin Signet: Cancun rules, 1,000,000 gas per tx, 49,152-byte init code. Build and test only the Tachi
+# contracts, into their own out dir, so the default profile's artifacts and tests are untouched:
+#   FOUNDRY_PROFILE=tachi forge test --gas-report
+[profile.tachi]
+src = "src/tachi"
+test = "test/tachi"
+script = "script"
+out = "out-tachi"
+cache_path = "cache-tachi"
+libs = ["lib"]
+solc_version = "0.8.36"
+evm_version = "cancun"
+ignored_warnings_from = ["lib"]
+via_ir = true
+optimizer = true
+optimizer_runs = 1

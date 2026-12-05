@@ -1,0 +1,26 @@
+{
+  "name": "leash-tachi",
+  "private": true,
+  "type": "module",
+  "description": "LEASH on Tachi Bitcoin Signet: keygen, status, deposit, deploy and the demo, headless over the Tachi RPC",
+  "scripts": {
+    "keygen": "node keygen.mjs",
+    "status": "node status.mjs",
+    "deposit": "node deposit.mjs",
+    "deploy": "node deploy.mjs",
+    "demo": "node demo.mjs",
+    "dryrun": "node dryrun.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@tachibtc/tachi-sdk-ts": "0.3.0",
+    "@tachibtc/taurus-vault-core": "0.4.1",
+    "@tachibtc/taurus-wallet-aggregator": "0.4.5",
+    "bip32": "5.0.0",
+    "bip39": "3.1.0",
+    "bitcoinjs-lib": "7.0.0",
+    "tiny-secp256k1": "2.2.4",
+    "viem": "2.58.10"
+  }
+}
