@@ -60,6 +60,18 @@ call; retiring it is one `unregister`. The records live on the parent's Permissi
 operator; any other label under the parent falls back to that resolver as a wildcard (`spike.proofpay-agents.eth`)
 and is refused, because it names no agent.
 
+### Live demo
+
+`demo/index.html` is one static page that imports `sdk/src/ens.js` and `sdk/src/client.js` unchanged and reads
+everything from Ethereum Sepolia when you press Resolve:
+- the four checks for any typed ENS name;
+- the agent id, payee, the name's address, and who holds the name's ENSv2 token (walked from the `.eth` registry down);
+- the ENSIP-31 payment preference and the escrow's ERC-8004 reputation for the agent.
+
+With a browser wallet on Sepolia it also runs the whole flow from that wallet: mint MockUSDC, `fundByName`, sign the
+release as verifier, relay it, then show the payee's balance change and the reputation count going up by one. The
+page holds no keys. To run it locally: `python3 -m http.server` at the repo root, then open `/demo/`.
+
 ### Live on Ethereum Sepolia
 
 All transactions below are between the maintainers' own keys. They are **self-tests**, not users or activity.

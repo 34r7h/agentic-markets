@@ -124,11 +124,16 @@ export async function getEnsData(client, name, key) {
   }
 }
 
+// base64 → UTF-8 text in Node and in browsers.
+const b64utf8 = (b64) => (typeof Buffer !== 'undefined'
+  ? Buffer.from(b64, 'base64').toString('utf8')
+  : new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+
 /** Reads an ERC-8004 registration file from a tokenURI: data: URIs inline, https and ipfs fetched. */
 export async function readRegistrationFile(uri, { fetchImpl = globalThis.fetch, ipfsGateway = 'https://ipfs.io/ipfs/' } = {}) {
   if (!uri) throw new Error('agent has no tokenURI');
   const m = /^data:([^,;]*)(;base64)?,(.*)$/s.exec(uri);
-  if (m) return JSON.parse(m[2] ? Buffer.from(m[3], 'base64').toString('utf8') : decodeURIComponent(m[3]));
+  if (m) return JSON.parse(m[2] ? b64utf8(m[3]) : decodeURIComponent(m[3]));
   const url = uri.startsWith('ipfs://') ? ipfsGateway + uri.slice(7) : uri;
   if (!/^https:\/\//.test(url)) throw new Error(`unsupported tokenURI scheme: ${uri.slice(0, 16)}`);
   const r = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) });
