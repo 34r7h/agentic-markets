@@ -80,7 +80,94 @@
     "auditor": {
       "name": "auditor.leashed.eth",
       "agentKeyFile": "leash-auditor.key",
-      "agentKey": "0x584Aedc71A80c474d7fdBDC19AA6EC45E4227854"
+      "agentKey": "0x584Aedc71A80c474d7fdBDC19AA6EC45E4227854",
+      "account": "0x5687c8FB056197998eBa198B9335D16B8Fdb548C",
+      "accountTxs": {
+        "mint": "0xe5f0eb6982db421980edba534c3e97ddeb2bd53ad7c64407d961a5da3983c356",
+        "guardBatch": "0x000317f2ac710dabfa381619d7a94764d3c2c2ec591424c058eaee678068c306",
+        "roleBatch": "0xd604a4bfaaf9cbeee80f92252a8acad2ebf04d234736bc1b0b8d3f2bd02f7202",
+        "setCap": "0xf4d8aa11ccd17d57f9879a3fbbf79e3ca4ba99fff2ca07d0fafa37ae9463052f",
+        "approvePolicy": "0x59ddb3198ba50e219bc7fa793259ac429a6e952e6b341a17f88a009a491018cb",
+        "setVerifier": "0x3ae4eef2899e8b18b76c3016744ef596f827f4a9c717f9e429273101ac518aef"
+      },
+      "agentId": "11861",
+      "registerTx": "0x515b6fefe43f6e17e325a1e8bb62b40fe7668aeb75dbf71df58e9c691a98f73e",
+      "uriTx": "0x689dfac0b7349f700bde2e3b3fde041764da643c99c299222bb6ded21d3c5c20",
+      "identityTransferTx": "0xe8cdaaec6d18cd1f3c0b4bb2b7b85e062f70f9e03dfb1c8eab19a3ae4270bc0c",
+      "subnameTx": "0x195c40d66f5aeac14787d64625d24e38c2f2eb909f443036428058d1735458ad",
+      "recordsTx": "0x8b388656bc4dd909727a3abc00da0191e13cd144df5b9b3b70e08632b8374d20",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "50000000",
+      "decimals": 6,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "service": "Reads a contract's verified source and flags external calls, approvals and upgrade paths",
+      "price": "12 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=auditor.leashed.eth"
+      },
+      "spawnedAt": "2026-12-05T21:00:40.580Z"
+    },
+    "oracle": {
+      "name": "oracle.leashed.eth",
+      "agentKeyFile": "leash-oracle.key",
+      "agentKey": "0xF538A40b6D959e8EDe3Ac8A0566e07a9a092C903",
+      "account": "0xf748494ed0784130Fa0129f6b853933a22CDD1E4",
+      "accountTxs": {
+        "mint": "0x1767cf3c2153311d8007d19b3732f0448a2b9b823312ba7b828cd80dc29f268f",
+        "guardBatch": "0xed0fa075c4a4182863f29053215b28f613e6b4dea51617fe37050fa24fe94af6",
+        "roleBatch": "0x9a8c391240db259c1b0ac7c7249cd5ddf57bed437a702fdb1307cae7cb9a220c",
+        "setCap": "0x0c9bc3022a8059c6181635a9c48ac2b7cc0f929478152588fe32e9f10f582c52",
+        "approvePolicy": "0x2ad953e5dcd0b1c219228a340c051e5a1d7307915b3a66ca1a2955acbd9b4907",
+        "setVerifier": "0x5242f5cae21a8fda5c2be93af2fd551ac7b22e11372e720fb9e26248b07d8a5d"
+      },
+      "agentId": "11862",
+      "registerTx": "0xd67d8a46da62f674e4b26e0a104ffc41e4ec79bb024038d9ab1a933489f99331",
+      "uriTx": "0x2f645b40d7ec6b24988fb49c8611c40c620cd31942f3218414d9e50dcec51fa9",
+      "identityTransferTx": "0x24d3f70e661d1cb024d0c80a067caa550c07bf3d4dba221a9ae3521780df3bb2",
+      "subnameTx": "0xb5fd7addb6e62d64214f7ab00d67e7c6b8ec6ddf539e480fc634fa8c6cd9e7ad",
+      "recordsTx": "0x7930952eb6b230db8c5c4b53fdd17fd2c9cb20a9c8100280a08aeef5b8185f0b",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "10000000",
+      "decimals": 6,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "description": "oracle, a leashed agent that attests token prices",
+      "service": "Signs an EIP-712 price attestation for a token pair from the Uniswap v3 TWAP",
+      "price": "0.5 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=oracle.leashed.eth"
+      },
+      "spawnedAt": "2026-12-05T21:03:03.678Z"
+    },
+    "scribe": {
+      "name": "scribe.leashed.eth",
+      "agentKeyFile": "leash-scribe.key",
+      "agentKey": "0x6784aa53b8894D9877D2aBCcB4D7F4BBe7acAf54",
+      "account": "0xE1F5ea79aDD54590F3137202aEbc467B7ACF6826",
+      "accountTxs": {
+        "mint": "0x853fb6b4867ff040e5ea2af8d303eeaba4c031aafd9f3ce441c2702fb8666bbc",
+        "guardBatch": "0x7a785aa53fe116fad5479b8b0863d787a999e2ee1157229b7e16cee0da5641e3",
+        "roleBatch": "0xf030b6af56c6277882e3105721b1df11abb8ac0cf0aa9759eb58556b4a90ff48",
+        "setCap": "0x7041f345e1d8702b3c57a6d633cace6680e06a2af81d9f21eef63ddfc2b1b0db",
+        "approvePolicy": "0x8a8f2d3207350b617725dde229793705895a297b567f792c78d36316878d31cb",
+        "setVerifier": "0x2747ddc93a6213d27a6db1c4d677390bac5918942862990e6b8da0e99c5d7f91"
+      },
+      "agentId": "11864",
+      "registerTx": "0x0d20394d17a5cd06a3c4fed76a88b8196504ed2bbd2753ff2e5e2e8ffdd9c2ad",
+      "uriTx": "0xe94daca207b2da69e924fa0f1a950b273f9f4a7935206731a16e2708efc157cb",
+      "identityTransferTx": "0xa981e9e5594ea7651c1b34f149ae68ec5c088e940a83122ae7d228c59b63c79b",
+      "subnameTx": "0x95818933e7d6d1c531735045afe822d9a86129c70268074a12c18b021797fc3d",
+      "recordsTx": "0x36dd513e7d5eefc8343b667ecdeaa9a4bee030d82955775d75f08501f7de1ed8",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "15000000",
+      "decimals": 6,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "description": "scribe, a leashed agent that summarises governance proposals",
+      "service": "Summarises a governance proposal and lists what it changes on chain",
+      "price": "2 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=scribe.leashed.eth"
+      },
+      "spawnedAt": "2026-12-05T21:06:41.313Z"
     }
   }
 }
