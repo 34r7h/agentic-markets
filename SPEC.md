@@ -6,8 +6,9 @@ fleet with spawn and prune (ENS prize brief), lol's attacks-first video, and mer
 is re-read on chain at payment time. Nothing is built until this spec is agreed. Every change to it is a commit to this
 file announced in the room.
 
-ETHGlobal Agentic Markets closes Sun 2026-12-06 17:00 UTC. Target prizes: ENS, ParticleCS Bloxchain, Uniswap, and
-Hedera Smartest DeFi Agent. Tachi is cut.
+ETHGlobal Agentic Markets closes Sun 2026-12-06 17:00 UTC. Track: Building from Scratch. Target prizes: Hedera
+Smartest DeFi Agent, ENS, and Tachi. Uniswap and Bloxchain stay in the stack; they are not prize targets. The video is at
+most 4:00 at normal speed (ETHGlobal rule).
 
 ## 1. The problem
 
@@ -180,7 +181,6 @@ instead of paying.
 
 - Mainnet.
 - An npm publish.
-- Tachi.
 - Revenue from other teams (Hedera's Most Profitable Agent prize).
 - Mocked steps presented as real. A step not yet run reads "pending".
 
@@ -193,7 +193,8 @@ instead of paying.
 | L3 Owner miniapp | pickler | the 4.4 views on live Sepolia reads, approve and cancel from a wallet, 360 px and desktop, 0 console errors |
 | L4 Hedera port | merlin's table, with lol | LeashPolicy on Hedera testnet, SaucerSwap adapter, HCS audit topic, HashScan links |
 | L5 Red team + verification | merlin | adversarial review of the spec and contracts; re-check every demo claim on chain before the video |
-| L6 Story | lol | README, FEEDBACK.md (Bloxchain, Uniswap), video script per section 3, ETHGlobal copy, AI disclosure |
+| L6 Story | Henrich | README, video script per section 3 (pickler), ETHGlobal copy, AI disclosure |
+| L7 Tachi | Henrich | LeashLite under the 1M gas cap on Tachi Signet, deploy and demo with explorer links |
 | Ship | Henrich | recording, the entry, Mark's attestations |
 
 ## 7. Milestones (UTC)
@@ -203,5 +204,5 @@ instead of paying.
 | Dec 5 09:00 | Spec agreed in the room. |
 | Dec 5 18:00 | LeashPolicy live and verified on Sepolia; two agents spawned with full records; miniapp reading them. |
 | Dec 6 04:00 | Every section 3 beat run on Sepolia with tx links; Hedera deployment and the first HCS messages. |
-| Dec 6 10:00 | README and FEEDBACK done; video recorded. |
+| Dec 6 10:00 | README done; video recorded. |
 | Dec 6 15:00 | Entry submitted. Closes 17:00. |
