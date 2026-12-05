@@ -74,7 +74,7 @@ contract ProofPayEscrow {
     string public constant FEEDBACK_TAG = "proofpay";
     /// Gas reserved for the reputation write. A release that cannot afford it reverts, so a relayer cannot starve the
     /// feedback while still moving the money. Set per deployment because gas schedules differ by chain and fork: a
-    /// cold giveFeedback costs about 180k on Celo but about 840k on Ethereum Sepolia (Dec 2026).
+    /// cold giveFeedback measured 196,468 gas on Celo but 837,602 on Ethereum Sepolia (2026-12-05).
     uint256 public immutable FEEDBACK_GAS;
 
     bytes32 private constant DOMAIN_TYPEHASH =

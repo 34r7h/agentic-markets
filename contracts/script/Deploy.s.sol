@@ -16,10 +16,11 @@ contract Deploy is Script {
         revert("unsupported chain");
     }
 
-    /// Gas reserved for giveFeedback, measured per chain with eth_estimateGas from the escrow's address, about 1.4x margin.
+    /// Gas reserved for giveFeedback: a cold call (new client, new agent) measured per chain with eth_estimateGas at
+    /// latest on 2026-12-05, about 1.4-1.5x margin. Re-measure before deploying after a registry upgrade or a fork.
     function feedbackGas() public view returns (uint256) {
-        if (block.chainid == 11155111) return 1_200_000; // Ethereum Sepolia: a cold giveFeedback estimates 837,602
-        return 300_000; // Celo: about 180k
+        if (block.chainid == 11155111) return 1_200_000; // Ethereum Sepolia: 837,602
+        return 300_000; // Celo mainnet and Celo Sepolia: 196,468
     }
 
     function run() external returns (ProofPayEscrow esc) {
