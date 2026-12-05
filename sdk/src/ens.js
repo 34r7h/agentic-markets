@@ -201,18 +201,47 @@ export const identityAbi = parseAbi([
   'event Registered(uint256 indexed agentId, string agentURI, address indexed owner)',
 ]);
 const accountOwnerAbi = parseAbi(['function owner() view returns (address)']);
+const dailyCapAbi = parseAbi(['function dailyCap(address account, address token) view returns (uint256)']);
+
+/** `name` is exactly one label under `parent` (a deeper name or the parent itself is not a fleet agent). */
+export function isDirectSubname(name, parent) {
+  const n = normalize(name);
+  const p = normalize(parent);
+  if (!n.endsWith(`.${p}`)) return false;
+  const label = n.slice(0, -(p.length + 1));
+  return label.length > 0 && !label.includes('.');
+}
 
 /**
  * Resolves a leashed agent's name and runs the five payer checks (SPEC 4.2), all read fresh from chain:
- *   1. declared:         agent-context names an agent on `registry` (the ERC-8004 IdentityRegistry);
- *   2. ensip25:          the name owner attests that agent entry (agent-registration[<registry>][<agentId>]);
+ *   1. declared:         the name is a direct subname of `parent` (the fleet's parent, whose owner writes every
+ *                        record) and its agent-context names an agent on `registry` (the ERC-8004 IdentityRegistry);
+ *   2. ensip25:          the name owner attests that agent entry: agent-registration[<registry>][<agentId>] is "1";
  *   3. registrationFile: the agent's own ERC-8004 file lists this name as its ENS service;
  *   4. payee:            the name's address is the agent's payee (agentWallet, else the identity's owner);
- *   5. consent:          leash.consent recovers to the owner() of the name's account, over this name, account,
- *                        policy, token and cap.
- * `verified` is true only if all five hold. Never throws for a bad name: read `verified` and `problems`.
+ *   5. consent:          leash.policy is `policy` (the deployed LeashPolicy), leash.cap is that policy's dailyCap for
+ *                        the name's account in leash.token, and leash.consent recovers to the account's owner() over
+ *                        this name, account, policy, token and cap.
+ * Self-consistency is not enough: anyone can build a name, an agent, an account and a consent that all vouch for each
+ * other, so the parent and the policy are the anchors. With no `parent` or `policy` nothing verifies.
+ * `verified` is true only if all five hold. Never throws: read `verified` and `problems`.
  */
-export async function resolveAgentName({ client, name, chainId, registry, fetchImpl }) {
+export async function resolveAgentName(opts) {
+  try {
+    return await resolve(opts);
+  } catch (e) {
+    // A malformed name (normalize throws), a bad registry or a dead RPC: refused, never thrown at the payer.
+    return {
+      name: String(opts?.name ?? ''), agentId: null, registry: null, identityOwner: null, payee: null, address: null,
+      leash: { account: null, policy: null, token: null, cap: null, owner: null, capOnChain: null },
+      endpoints: {}, context: null, registration: null, paymentPreference: [],
+      checks: { declared: false, ensip25: false, registrationFile: false, payee: false, consent: false },
+      verified: false, problems: [`unresolvable: ${e.shortMessage || e.message}`],
+    };
+  }
+}
+
+async function resolve({ client, name, chainId, registry, parent, policy, fetchImpl }) {
   const norm = normalize(name);
   chainId = BigInt(chainId ?? (await client.getChainId()));
   registry = getAddress(registry);
@@ -227,6 +256,11 @@ export async function resolveAgentName({ client, name, chainId, registry, fetchI
     text('leash.policy'), text('leash.token'), text('leash.cap'), text('leash.consent'),
   ]);
 
+  // Only the fleet parent's owner can write records under it; a lookalike parent vouches for nothing.
+  const inFleet = !!parent && isDirectSubname(norm, parent);
+  if (!parent) problems.push('no fleet parent to check the name against');
+  else if (!inFleet) problems.push(`${norm} is not a direct subname of ${normalize(parent)}`);
+
   let context = null;
   let agentId = null;
   try {
@@ -238,15 +272,17 @@ export async function resolveAgentName({ client, name, chainId, registry, fetchI
   const entry = context?.registrations?.find((r) => String(r.agentRegistry).toLowerCase() === want);
   if (entry && /^\d+$/.test(String(entry.agentId))) {
     agentId = BigInt(entry.agentId);
-    checks.declared = true;
+    checks.declared = inFleet;
   } else problems.push(`agent-context declares no agent on ${want}`);
 
   let payee = null;
   let identityOwner = null;
   let registration = null;
   if (agentId !== null) {
-    if (await text(agentRegistrationKey(chainId, registry, agentId))) checks.ensip25 = true;
-    else problems.push('ENSIP-25 agent-registration record missing');
+    // ENSIP-25's attestation value is "1"; any other non-empty value is not an attestation.
+    const att = await text(agentRegistrationKey(chainId, registry, agentId));
+    if (att === '1') checks.ensip25 = true;
+    else problems.push(att ? `ENSIP-25 agent-registration record is ${JSON.stringify(att)}, not "1"` : 'ENSIP-25 agent-registration record missing');
     try {
       const read = (functionName) => client.readContract({ address: registry, abi: identityAbi, functionName, args: [agentId] });
       const [uri, own, wallet] = await Promise.all([read('tokenURI'), read('ownerOf'), read('getAgentWallet').catch(() => null)]);
@@ -269,11 +305,22 @@ export async function resolveAgentName({ client, name, chainId, registry, fetchI
     token: tokenT && isAddress(tokenT) ? getAddress(tokenT) : null,
     cap: capT && /^\d+$/.test(capT) ? BigInt(capT) : null,
     owner: null,
+    capOnChain: null,
   };
   if (leash.account) leash.owner = await client.readContract({ address: leash.account, abi: accountOwnerAbi, functionName: 'owner' }).then(getAddress).catch(() => null);
+  const wantPolicy = policy && isAddress(policy) ? getAddress(policy) : null;
+  // The cap the records claim must be the cap the deployed policy enforces on this account, not a number in a text.
+  if (wantPolicy && leash.account && leash.token) {
+    leash.capOnChain = await client.readContract({ address: wantPolicy, abi: dailyCapAbi, functionName: 'dailyCap', args: [leash.account, leash.token] }).catch(() => null);
+  }
   if (!consentT) problems.push('leash.consent missing');
   else if (!leash.policy || !leash.token || leash.cap === null) problems.push('leash.policy, leash.token or leash.cap missing');
-  else if (!leash.owner) problems.push("the name's address is not a Bloxchain account with an owner()");
+  else if (!wantPolicy) problems.push('no LeashPolicy to check leash.policy against');
+  else if (leash.policy !== wantPolicy) problems.push(`leash.policy ${leash.policy} is not the LeashPolicy ${wantPolicy}`);
+  else if (leash.capOnChain === null) problems.push(`LeashPolicy.dailyCap unreadable for ${leash.account}`);
+  else if (leash.cap === 0n || leash.capOnChain !== leash.cap) {
+    problems.push(`leash.cap ${leash.cap} is not LeashPolicy.dailyCap(${leash.account}, ${leash.token}) = ${leash.capOnChain}`);
+  } else if (!leash.owner) problems.push("the name's address is not a Bloxchain account with an owner()");
   else {
     try {
       const signer = await recoverTypedDataAddress({
