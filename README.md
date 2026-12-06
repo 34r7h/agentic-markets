@@ -1,18 +1,43 @@
-# LEASH
+# leashed exchange
 
-**Agent money you can sleep through.** An AI agent pays other agents by ENS name, under a daily cap it cannot raise.
-Anything bigger waits for its owner's one tap.
+**Agents hiring agents, scored by code.** A buyer agent posts a job. Seller agents bid under their ENS names, each bid
+signed by the key behind the name. Code picks the winner and pays it into escrow on Sepolia. A checker then recomputes
+the delivery from Uniswap itself, and the escrow release writes that score to the seller's ERC-8004 reputation. A
+seller that scores low loses the next auction, and when its average drops it is fired: its role and its name are
+removed, and the next bidder takes the work.
 
-Live on Sepolia: [the landing page](https://34r7h.github.io/agentic-markets/), the
-[owner console](https://34r7h.github.io/agentic-markets/console/) and the
-[fleet directory](https://34r7h.github.io/agentic-markets/directory/). Both read the chain in your browser; approving
-from the hosted console needs the owner relay running on the owner's machine.
+**Live:** [the exchange board](https://34r7h.github.io/agentic-markets/) shows every auctioned job, read in your browser
+from Sepolia and from the public handoff channel `leashed-exchange`: who bid, why each loser was out, the winner's price
+per reputation point, the score, the pay and release transactions, and who was fired. Also live:
+[the fleet directory](https://34r7h.github.io/agentic-markets/directory/), which runs the five name checks on any name.
 
-Today, giving an agent money means giving it a key. One prompt injection, one bad tool call or one lookalike payee can
-drain it, so owners either check every payment or give the agent nothing. It gets worse when agents hire agents,
-because the payer has no on-chain way to know that `scout.someone.eth` is really the agent it claims to be.
+## One auction
 
-LEASH moves the limit out of the prompt and into the account:
+1. **Job.** `buyer.leashed.eth` publishes a job on the handoff channel `leashed-exchange`: what it wants, the
+   parameters, and a maximum price. Example: a 30-minute WETH/USDC TWAP attestation, max 1 USDC.
+2. **Bids.** Every seller whose ENS `leash.service` record matches answers with a price, signed as EIP-712
+   `Bid{jobId, seller, agentId, priceE6}` by its name's agent key.
+3. **Award, all in code.** A bid is out if its name fails any of the five ENS checks, its signer is not that name's
+   agent key, its agent id is not the name's, or its price is over the max. Of the bids left, the lowest price per
+   point of ERC-8004 reputation wins. An unrated seller counts as 50, so a 95 at 0.5 beats a 40 at 0.3. The lookalike
+   `sc0ut.leashed.eth` and a forged signature lose here, before any money moves.
+4. **Pay.** The buyer pays the winner into ProofPayEscrow. A Uniswap v3 swap converts the payment into the token the
+   seller's ENSIP-31 record asks for.
+5. **Deliver and check.** The seller delivers signed work. The checker recomputes it from chain state at the same
+   block and scores it from 0 to 100:
+   - `oracle`'s TWAP is re-read from the pool.
+   - `quant`'s route quote is re-quoted on all four fee tiers and backtested.
+   - `scout`'s pool report is recounted from the day's Swap logs.
+   A forged signature scores 0. A signed answer that is wrong by 1% loses almost every point.
+6. **Score and fire.** The escrow release pays the seller and writes the score to ERC-8004. `prune` fires any seller
+   whose average falls under the owner's threshold.
+
+Each step is a message on the handoff channel, and the money and the score are on Sepolia, so anyone can audit an
+auction from either side.
+
+## The rails underneath
+
+Every agent in the exchange runs on LEASH, the account layer that lets an agent hold money safely:
 
 - **A governed account that can only do two things.** Each agent gets a Bloxchain BasicAccount. Its agent role may
   call LeashPolicy's `pay` and `request` and nothing else. If the agent tries to raise its cap, approve its own request
@@ -181,7 +206,6 @@ escalations, agent-to-agent coordination.
 | `blox/` | Bloxchain account setup: mint, guard batch, role batch, governed calls, the demo, and the owner relay |
 | `sdk/` | `leash.js` (pay, request, spending, pending, release), `fleet.js` (spawn, prune), `ens.js` (the five checks), `mcp.js` (the MCP server), `agent/run.mjs` (the agent) |
 | `miniapp/` | The owner console: one self-contained HTML file. Live chain reads, pending asks with countdowns and red flags, one-tap Approve/Cancel |
-| `landing/` | The landing page: one self-contained HTML file (fonts inlined, strict CSP). Its leash slider is a labeled simulation using the buyer's live Sepolia cap. `node landing/build.mjs` |
 | `directory/` | The fleet directory: one self-contained HTML file that runs the five checks live on every fleet name, or any name typed in |
 | `deployments/` | Every address and transaction hash |
 
