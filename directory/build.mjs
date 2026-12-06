@@ -35,10 +35,10 @@ const DATA = {
   parentRegistry: fleet.parent.registry || null,
   policy,
   registryBlock: registryBlock.toString(),
-  // A real ERC-8004 agent on Sepolia named "scout" under another parent: its own records are consistent, and it is
-  // not in this fleet. Measured with the SDK before seeding; the page re-runs the checks live and shows what it reads.
-  seed: 'scout.proofpay-agents.eth',
-  examples: ['sc0ut.leashed.eth', fleet.parent.name],
+  // The page opens on a seller that passes all five checks. The examples are the two a buyer must refuse: the lookalike
+  // sc0ut, and scout.proofpay-agents.eth, a real ERC-8004 agent on Sepolia with consistent records under another parent.
+  seed: 'scout.leashed.eth',
+  examples: ['sc0ut.leashed.eth', 'scout.proofpay-agents.eth'],
   builtAt: new Date().toISOString(),
 };
 
