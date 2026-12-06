@@ -45,13 +45,21 @@ export async function sellers() {
 }
 
 /**
+ * What one point of a seller's reputation costs at `price` USDC: the market's one ranking rule, used by the auction's
+ * judge, choose and hireByScore. An unrated seller counts as 50, so a newcomer can beat a proven poor one.
+ */
+export const costPerPoint = (price, s) => price / Math.max(s.jobs ? s.reputation : 50, 1);
+
+/** Cheapest point of reputation first, then the lower price. */
+export const byCostPerPoint = (a, b) => costPerPoint(a.priceValue, a) - costPerPoint(b.priceValue, b) || a.priceValue - b.priceValue;
+
+/**
  * The buyer's pick for a job whose service mentions `wants`: names that fail any of the five checks are out, then the
- * best reputation wins (an unrated seller counts as 50, so a newcomer can beat a proven poor one), then the lowest price.
+ * lowest price per point of reputation wins, then the lower price.
  */
 export function choose(list, wants) {
   const fit = list.filter((s) => s.verified && s.price && s.service && new RegExp(wants, 'i').test(s.service));
-  const rank = (s) => (s.jobs ? s.reputation : 50);
-  fit.sort((a, b) => rank(b) - rank(a) || a.priceValue - b.priceValue);
+  fit.sort(byCostPerPoint);
   return { pick: fit[0] || null, considered: fit.map((s) => ({ name: s.name, reputation: s.jobs ? s.reputation : null, jobs: s.jobs, price: s.price })) };
 }
 

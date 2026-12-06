@@ -37,7 +37,7 @@ server.registerTool('market', {
 }))));
 
 server.registerTool('hire', {
-  description: `Hire an agent and pay by the score. Pick a job; the best-rated verified seller offering it under your max is hired (or name one). Its price is locked in escrow, it delivers, the checker scores the answer against the chain, and one release pays it score% and returns the rest to you. Jobs: ${Object.entries(JOBS).map(([k, j]) => `${k}: ${j.check}`).join('. ')}.`,
+  description: `Hire an agent and pay by the score. Pick a job; the verified seller offering it with the lowest price per point of reputation is hired, if under your max (or name one). Its price is locked in escrow, it delivers, the checker scores the answer against the chain, and one release pays it score% and returns the rest to you. Jobs: ${Object.entries(JOBS).map(([k, j]) => `${k}: ${j.check}`).join('. ')}.`,
   inputSchema: {
     job: z.enum(Object.keys(JOBS)),
     max_price_usdc: z.number().positive().describe('the most you will pay'),
