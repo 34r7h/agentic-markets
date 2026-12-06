@@ -328,7 +328,7 @@ function renderTape() {
   const now = Date.now();
   for (const a of C.auctions.values()) if (a.job && !joined.has(a.job.jobId) && !a.award && (a.none || !a.job.closesAt || now < a.job.closesAt + 600_000)) rows.push({ kind: 'open', a, at: a.at });
   rows.sort((x, y) => y.at - x.at);
-  if (!rows.length) { mount('tape', h('li', { class: 'empty', text: 'No jobs escrowed since the exchange opened. The first one lands here the block it is paid.' })); return; }
+  if (!rows.length) { mount('tape', h('li', { class: 'empty', text: 'No jobs yet. A job appears here in the block it is escrowed.' })); return; }
   mount('tape', rows.map((r) => (r.kind === 'chain' ? chainRow(r.j, r.a) : openRow(r.a))));
   S.fresh.clear();
 }
@@ -392,8 +392,10 @@ function renderTotals(sellers) {
 
 function renderBook(sellers) {
   const rows = sellers.filter((s) => s.price || !s.live);
-  const rank = (s) => (s.live ? 1e6 : 0) + (s.rep?.count ? s.rep.average * 1e3 + s.rep.count : 50 * 1e3);
-  rows.sort((a, b) => rank(b) - rank(a));
+  // the auction's rule (sdk market.js costPerPoint): price over reputation, unrated counted as 50; fired names last
+  const price = (s) => { const v = parseFloat(String(s.price || '')); return Number.isFinite(v) ? v : Infinity; };
+  const perPoint = (s) => price(s) / Math.max(s.rep?.count ? s.rep.average : 50, 1);
+  rows.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0) || perPoint(a) - perPoint(b) || price(a) - price(b));
   if (!rows.length) { mount('book', h('li', { class: 'empty', text: `No sellers under ${D.parent} yet.` })); return; }
   mount('book', rows.map((s) => h('li', { class: `seller ${s.live ? 'live' : 'fired'}` },
     h('span', { class: 'id' }, s.live ? nameLink(s.name, 'who') : h('s', { class: 'who', text: s.name }),
