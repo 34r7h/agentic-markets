@@ -118,3 +118,4 @@ h1{font-size:clamp(2.75rem,1.2rem + 4.4vw,5.25rem);font-weight:850;font-stretch:
   .leg dd{font-size:1.25rem}
 }
 @media (prefers-reduced-motion:reduce){.seg,.btn{transition:none}.rows tr.fresh td{animation:none}}
+.rows .fired{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;border:1px solid #5a3a35;color:#ff8a7a;font-size:.75rem;line-height:1.5;vertical-align:1px}

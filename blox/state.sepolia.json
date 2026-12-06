@@ -368,8 +368,22 @@
       "approvePolicyTx": "0x41bbd981643ed42735ab624fe822e315bb0607191c995f04be6879163bcb7797",
       "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
       "setVerifierTx": "0x81bb94c53cd787239b06cf18617f802f1dc497e533bad4a264a33cb8b6248773"
+    },
+    "oracle-3": {
+      "mintTx": "0x83696c1d027421e54d3575faea94951b937e13a15b75096749c06f0ee0f3a7ec",
+      "account": "0x0de993183B99F40CE9d084ef6EBEC34a91b8e6F7",
+      "agent": "0xf9Ac2bd1c92A8720e2E1F33878Fcfa85A299e800",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "guardBatchTx": "0x163d7b1c921c5b7c421c7795a8ba81fb353ada0985489fff7c74cf5082446db2",
+      "agentRoleName": "LEASH_AGENT_MXB7HZP4",
+      "agentRole": "0xb67a2a4e8d7b1c9dff0d14cdf6653e987b3bb1cadb6a99fe6c9b6aea37fc8a8d",
+      "roleBatchTx": "0xca00caf45f95ff3b90c8372966e6086f88080a0fb672ce18043e916c50c38f4b",
+      "cap": "10000000",
+      "setCapTx": "0xb55334009ae07a15da98c45df7d32e882460feae735e020b786181b627033d02",
+      "approvePolicyTx": "0x70f759f5a74ecaac6a019a959bcf49a98a873190a863063fd7e7e935d3164a7e"
     }
   },
   "chainId": 11155111,
-  "updatedAt": "2026-12-06T00:52:43.547Z"
+  "updatedAt": "2026-12-06T02:15:12.564Z"
 }

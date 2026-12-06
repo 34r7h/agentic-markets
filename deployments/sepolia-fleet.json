@@ -210,7 +210,34 @@
       "endpoints": {
         "web": "https://34r7h.github.io/agentic-markets/directory/?name=oracle-2.leashed.eth"
       },
-      "spawnedAt": "2026-12-06T00:53:38.566Z"
+      "spawnedAt": "2026-12-06T00:53:38.566Z",
+      "roleRevokedTx": "0x85fce34eb0d8b2f4a9e8353689478fc19882e5082e6e89f03869c0e2f57da2a5",
+      "clearTx": "0xebf1dca56eaeab1e0b7b33e755e08669fdbc1299538e9f6cca6ac37d280cb4fa",
+      "unregisterTx": "0x90d5f69f0e2fdccdfc0cbbe3f2252d83833ef2ba13580156f39e9690ae313f54",
+      "prunedAt": "2026-12-06T02:11:56.139Z"
+    },
+    "oracle-3": {
+      "name": "oracle-3.leashed.eth",
+      "agentKeyFile": "leash-oracle-3.key",
+      "agentKey": "0xf9Ac2bd1c92A8720e2E1F33878Fcfa85A299e800",
+      "account": "0x0de993183B99F40CE9d084ef6EBEC34a91b8e6F7",
+      "agentId": "11915",
+      "registerTx": "0x0145637f17ed38958f5a9323afb4f588c7ac2e20c4caa61b6a35689bf3384b36",
+      "uriTx": "0x24b5e42c7dfe2a5af56c2bf2124f949b2b28746427d50271a326b715e079b42f",
+      "identityTransferTx": "0x9f380cdbc1ebb30d949016e4edd777961efb65de0f6935b670307b5940d21d72",
+      "subnameTx": "0xafbeae0508ab131d9e673d3d74f57c20cbd747a8a9b3a2a09a2b5c1fd9cbaa9d",
+      "recordsTx": "0x4ce7959330d7837ca53910f24909be322edb05e39b1ba0108a5d6b53c87dd00d",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "cap": "10000000",
+      "decimals": 6,
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "description": "oracle-3.leashed.eth: a fresh signed WETH/USDC TWAP attestation at the block you buy, replacing oracle-2",
+      "service": "Signs an EIP-712 price attestation for WETH/USDC from the Uniswap v3 TWAP at the last 600-block epoch, resold to every buyer in it",
+      "price": "0.1 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=oracle-3.leashed.eth"
+      },
+      "spawnedAt": "2026-12-06T02:16:15.007Z"
     }
   }
 }
