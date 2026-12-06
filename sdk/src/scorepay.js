@@ -65,6 +65,34 @@ export async function releaseByScore({ escrowId, result, score, verifierKey, rel
   return { tx: hash, resultHash, paid: r.paid, refunded: r.refunded, payee: r.payee, feedbackRecorded: ev.find((e) => e.eventName === 'FeedbackRecorded')?.args.ok ?? false };
 }
 
+const STATUS = ['None', 'Funded', 'Released', 'Refunded'];
+/** A ScorePayEscrow job as the contract holds it. */
+export async function scoreEscrowOf(escrowId) {
+  const t = await pub.readContract({ address: scorePay(), abi: scorePayAbi, functionName: 'tasks', args: [escrowId] });
+  return { escrowId, requester: t[0], token: t[1], amount: t[2], agentId: t[3], verifier: t[4], deadline: t[5], status: STATUS[t[6]] };
+}
+
+/**
+ * The seller serves a funded ScorePayEscrow job, the buyer's check scores it at the current block, and the verifier
+ * releases: score% to the seller, the rest back to the buyer. The hashed result names the block the check ran at.
+ */
+export async function settleByScore({ escrowId, seller, job, verifierKey = 'verifier.key', log = console.log }) {
+  const e = await scoreEscrowOf(escrowId);
+  if (e.status !== 'Funded' || String(e.agentId) !== String(seller.agentId)) throw new Error(`escrow ${escrowId} is ${e.status} for agent ${e.agentId}`);
+  const w = await workerFor(seller.label);
+  const check = await checkerFor(seller.label);
+  let delivery = null;
+  let error = null;
+  try { delivery = w ? await w.serve(job.params, { agentKeyFile: seller.keyFile }) : null; } catch (err) { error = err.shortMessage || err.message; }
+  const atBlock = await pub.getBlockNumber();
+  const verdict = w && check ? await check({ ...job, atBlock }, delivery, { seller: seller.name }) : { score: 0, reasons: [`${seller.name} runs no worker: nothing delivered`] };
+  if (error) verdict.reasons.unshift(`worker failed: ${error}`);
+  log(`check ${seller.name}: ${verdict.score}/100 ${verdict.reasons.join('; ') || 'matches the pool'}`);
+  const result = JSON.stringify({ job: { ...job, atBlock }, delivery, verdict }, big);
+  const r = await releaseByScore({ escrowId, result, score: verdict.score, verifierKey });
+  return { delivery, verdict, result, resultHash: r.resultHash, releaseTx: r.tx, paid: formatUnits(r.paid, 6), refunded: formatUnits(r.refunded, 6), feedbackRecorded: r.feedbackRecorded };
+}
+
 /**
  * hire(job, checker, maxPrice): pick the seller (by label, or the best reputation then price among those offering
  * `wants`), refuse one priced over maxPrice, fund, take the delivery, score it with the service's own check, release.
