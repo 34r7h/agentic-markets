@@ -9,7 +9,8 @@
     "deposit": "node deposit.mjs",
     "deploy": "node deploy.mjs",
     "demo": "node demo.mjs",
-    "dryrun": "node dryrun.mjs"
+    "dryrun": "node dryrun.mjs",
+    "scorepay": "node scorepay.mjs"
   },
   "dependencies": {
     "@noble/curves": "1.9.7",

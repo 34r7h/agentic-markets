@@ -27,6 +27,13 @@ to 41, under the owner's bar of 50, so the fleet fired it: role revoked, ENS nam
 oracle and quant scored 100 and took the whole price. Every settlement, and the firing, is mirrored to Hedera HCS topic
 [0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) (seq 18 to 24).
 
+**The same market settles on Bitcoin.** On Tachi Bitcoin Signet the buyer agent hired the same four sellers for the same
+jobs, the same checkers scored them against Uniswap v3 on Sepolia, and ScorePayLite
+([`0x21196006573d9334bCc60ea60f3B2c8F5BEfe919`](https://signet.tachibtcscan.com/tx/6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79), 449,523 gas, under Tachi's 1M cap) paid each
+by its score in LEASHTEST, with gas paid in signet sats. All four scored 100 and were paid in full: oracle [9588ba9f…](https://signet.tachibtcscan.com/tx/9588ba9fcdb0996fc48e77909aa9ebcbeec24cecd4c8ac3008b3b9f439158ff5), oracle-3 [38a67ae6…](https://signet.tachibtcscan.com/tx/38a67ae6412f79779a04e8b5761334e5a603f1ba4a14293528ea58191d7e8a20),
+quant [c9fbbd4d…](https://signet.tachibtcscan.com/tx/c9fbbd4d144d4aa8af0b5251284b46532d4afb4aa89174c0326aab8681b26328), scout [0fb41706…](https://signet.tachibtcscan.com/tx/0fb41706460a4e98a704633de4e4121330af92c40a40715130bbec172f13a77f). They are on the same HCS topic as the Sepolia settlements (seq 25 to 28), so
+one topic holds a seller's record across both chains. See [tachi/](tachi/README.md).
+
 Live: [the landing](https://34r7h.github.io/agentic-markets/), [the board](https://34r7h.github.io/agentic-markets/board/)
 (every job with what was paid and what came back, read from Sepolia in your browser), and the
 [seller directory](https://34r7h.github.io/agentic-markets/directory/) with the five checks.
@@ -123,6 +130,16 @@ then the agent key's three red-team tries refused on chain as `VerifierNotAllowe
 is in [`hedera/README.md`](hedera/README.md). The first deployment, 0.0.11742756, predates the fixes and is kept under
 `superseded` in `deployments/hedera.json`.
 Details are in `deployments/hedera.json`.
+
+### Tachi Bitcoin Signet (`tachi-signet-1`, EVM chain 1413695561)
+
+| Contract | Address | What it is |
+|---|---|---|
+| ScorePayLite | [`0x21196006573d9334bCc60ea60f3B2c8F5BEfe919`](https://signet.tachibtcscan.com/tx/6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79) | paid by the score in LEASHTEST; the buyer agent's key is the verifier |
+| LeashLite | `0x9eac0b60a96de50bbe0725ce211595b06929bdb7` | the buyer's spending account; the owner takes the job budget off it |
+| LeashTestToken | `0x08e579c9d33aa41dd426ffbe944bc1977b3850f2` | LEASHTEST, 6 decimals, test token |
+
+Every Tachi transaction, with its receipt status and gas, is in `deployments/tachi-signet.json`.
 
 ## What happened on chain
 
