@@ -69,10 +69,10 @@ export async function settle({ escrowId, seller, job, log = console.log }) {
   } catch (err) { error = err.shortMessage || err.message; }
   const verdict = w && check ? await check({ ...job, atBlock }, delivery, { seller: seller.name }) : { score: 0, reasons: [`${seller.name} runs no worker: nothing delivered`] };
   if (error) verdict.reasons.unshift(`worker failed: ${error}`);
-  const result = JSON.stringify({ job, delivery, verdict }, big);
+  const result = JSON.stringify({ job: { ...job, atBlock }, delivery, verdict }, big);
   log(`check ${seller.name}: ${verdict.score}/100 ${verdict.reasons.join('; ') || 'matches the pool'}`);
   const r = await release({ escrowId, result, score: verdict.score });
-  return { delivery, verdict, resultHash: keccak256(stringToHex(result)), releaseTx: r.tx, feedbackRecorded: r.feedbackRecorded };
+  return { delivery, verdict, result, resultHash: keccak256(stringToHex(result)), releaseTx: r.tx, feedbackRecorded: r.feedbackRecorded };
 }
 
 /** One whole job: shop, pay, deliver, check, release. Appends the record to deployments/sepolia-market.jsonl. */

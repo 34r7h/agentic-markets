@@ -90,14 +90,14 @@ export async function hireByScore({ seller: label, wants, job, maxPrice, buyerKe
   const verdict = w && check ? await check({ ...job, atBlock }, delivery, { seller: pick.name }) : { score: 0, reasons: [`${pick.name} runs no worker: nothing delivered`] };
   if (error) verdict.reasons.unshift(`worker failed: ${error}`);
   log(`score ${verdict.score}/100 ${verdict.reasons.join('; ') || 'matches the chain'}`);
-  const result = JSON.stringify({ job, delivery, verdict }, big);
+  const result = JSON.stringify({ job: { ...job, atBlock }, delivery, verdict }, big);
   const r = await releaseByScore({ escrowId: f.escrowId, result, score: verdict.score, verifierKey });
   log(`released: ${formatUnits(r.paid, 6)} USDC to ${pick.name}, ${formatUnits(r.refunded, 6)} USDC back to the buyer, tx ${r.tx}`);
   const rep = await reputationOf(pick.agentId);
   const rec = {
     at: new Date().toISOString(), escrow: scorePay(), buyer: keyAccount(buyerKey).address, seller: pick.name, agentId: pick.agentId,
     price: pick.price, job, fundTx: f.tx, escrowId: f.escrowId, score: verdict.score, reasons: verdict.reasons,
-    paid: formatUnits(r.paid, 6), refunded: formatUnits(r.refunded, 6), payee: r.payee, resultHash: r.resultHash,
+    paid: formatUnits(r.paid, 6), refunded: formatUnits(r.refunded, 6), payee: r.payee, resultHash: r.resultHash, result,
     releaseTx: r.tx, feedbackRecorded: r.feedbackRecorded, reputationAfter: { jobs: Number(rep.count), average: rep.average },
   };
   fs.appendFileSync(SCOREPAY_LOG, `${JSON.stringify(rec, big)}\n`);
