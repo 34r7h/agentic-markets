@@ -18,7 +18,9 @@ const seen = new Set();
 
 function row(j, fresh) {
   const tr = el('tr', fresh ? 'fresh' : '');
-  tr.append(el('td', '', j.seller), el('td', 'r', j.amount), el('td', `r ${scoreClass(Number(j.score))}`, String(j.score)), el('td', 'r', j.paid), el('td', 'r', j.refunded));
+  const who = el('td', '', j.seller);
+  if (D.fired.includes(String(j.agentId))) who.append(' ', el('span', 'fired', 'fired'));
+  tr.append(who, el('td', 'r', j.amount), el('td', `r ${scoreClass(Number(j.score))}`, String(j.score)), el('td', 'r', j.paid), el('td', 'r', j.refunded));
   const td = el('td');
   const a = el('a', 'hash', `${j.tx.slice(0, 10)}…`);
   a.href = tx(j.tx);
@@ -48,7 +50,7 @@ async function refresh() {
       const w = l.data.slice(2).match(/.{64}/g);
       const paid = BigInt('0x' + w[0]); const refunded = BigInt('0x' + w[1]); const score = Number(BigInt('0x' + w[3]));
       const agentId = String(BigInt(l.topics[2]));
-      body.prepend(row({ tx: l.transactionHash, seller: D.names[agentId] || `agent ${agentId}`, score, paid: fmt(paid), refunded: fmt(refunded), amount: fmt(paid + refunded) }, true));
+      body.prepend(row({ tx: l.transactionHash, agentId, seller: D.names[agentId] || `agent ${agentId}`, score, paid: fmt(paid), refunded: fmt(refunded), amount: fmt(paid + refunded) }, true));
       added++;
     }
     status.textContent = `${seen.size} releases on Sepolia, read from the chain just now${added ? `, ${added} since this page was built` : ''}.`;

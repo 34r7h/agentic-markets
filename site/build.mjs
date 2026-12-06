@@ -37,7 +37,11 @@ const hero = jobs.find((j) => j.score > 0 && j.score < 100);
 if (!hero) { console.error('no partial-score release on chain yet: the hero needs one'); process.exit(1); }
 
 // The Released topic is passed in so the page can filter logs without an ABI library.
-const DATA = { rpc: RPC, escrow: esc.address, fromBlock: esc.block, names, jobs, topic: keccak256(toHex('Released(bytes32,uint256,address,uint256,uint256,bytes32,uint8)')) };
+const fire = fs.readFileSync(path.join(REPO, 'deployments/sepolia-evolve.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
+const fired = Object.values(fleet.agents).filter((a) => a.agentId && a.prunedAt).map((a) => String(a.agentId));
+const zeroJob = jobs.find((j) => j.tx === fire.fired.lastJob.releaseTx);
+const TX = (h) => `https://sepolia.etherscan.io/tx/${h}`;
+const DATA = { rpc: RPC, escrow: esc.address, fromBlock: esc.block, names, fired, jobs, topic: keccak256(toHex('Released(bytes32,uint256,address,uint256,uint256,bytes32,uint8)')) };
 const why = Object.fromEntries(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia-scorepay.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).map((r) => [r.releaseTx.toLowerCase(), r]));
 
 const font = (pkg, file) => fs.readFileSync(path.join(HERE, 'node_modules', pkg, 'files', file)).toString('base64');
@@ -48,6 +52,7 @@ const FONTS = [
 
 const tx = (h) => `https://sepolia.etherscan.io/tx/${h}`;
 const fill = (t) => t
+  .replaceAll('{{FIRE_OLD}}', fire.fired.name).replaceAll('{{FIRE_AGE}}', fire.fired.lastJob.reasons[0].replace(/^attestation is /, '')).replaceAll('{{FIRE_ZERO_URL}}', TX(fire.fired.lastJob.releaseTx)).replaceAll('{{FIRE_AMOUNT}}', zeroJob ? zeroJob.amount : '0.1').replaceAll('{{FIRE_AVG}}', String(fire.fired.average)).replaceAll('{{FIRE_UNREG_URL}}', TX(fire.fired.unregisterTx)).replaceAll('{{FIRE_NEW}}', fire.replacement.name).replaceAll('{{FIRE_REG_URL}}', TX(fire.replacement.subnameTx)).replaceAll('{{FIRE_FIRST_URL}}', TX(fire.replacement.firstJob.releaseTx)).replaceAll('{{FIRE_FIRST_SCORE}}', String(fire.replacement.firstJob.score))
   .replaceAll('{{HERO_SELLER}}', hero.seller).replaceAll('{{HERO_AMOUNT}}', hero.amount).replaceAll('{{HERO_SCORE}}', String(hero.score))
   .replaceAll('{{HERO_PAID}}', hero.paid).replaceAll('{{HERO_REFUNDED}}', hero.refunded).replaceAll('{{HERO_TX}}', tx(hero.tx))
   .replaceAll('{{HERO_WHY}}', (why[hero.tx.toLowerCase()]?.reasons || []).join('; ') || 'the check found a gap')
