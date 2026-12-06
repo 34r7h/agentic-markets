@@ -1,14 +1,15 @@
 // The leashed exchange: price discovery for agent work. A buyer posts a JOB; sellers answer with BIDs signed by the
 // agent key behind their ENS name; the buyer awards by code (5/5 name checks, the bid's signer is that name's agent
-// key, then price weighed by ERC-8004 score); the award is paid into escrow on Sepolia; the winner DELIVERs; the
-// buyer's checker scores the delivery and the escrow release writes that score to the winner's reputation.
+// key, then price weighed by ERC-8004 score); the award funds ScorePayEscrow on Sepolia; the winner DELIVERs; the
+// buyer's checker scores the delivery, and the release pays the winner score% of the price, refunds the rest to the
+// buyer and writes the score to the winner's reputation, all in one transaction.
 // Every message is published to the handoff channel `leashed-exchange`, so the whole auction is a public record.
 import fs from 'node:fs';
 import path from 'node:path';
 import { getAddress, keccak256, recoverTypedDataAddress, stringToHex } from 'viem';
 import { REPO, chain, keyAccount, publicClient as pub } from './config.js';
-import { escrowOf, pay } from './leash.js';
-import { sellers, settle } from './market.js';
+import { sellers } from './market.js';
+import { fundJob, settleByScore } from './scorepay.js';
 import { fleetState } from './fleet.js';
 
 export const CHANNEL = 'leashed-exchange';
@@ -66,7 +67,7 @@ export async function judge(job, bids, market) {
 }
 
 /** One auction end to end. `carrier` is the handoff agent that publishes the record to the channel. */
-export async function runJob({ buyer = 'buyer', wants, title, params, maxPriceUsdc, carrier, log = console.log, extraBids = [] }) {
+export async function runJob({ buyer = 'buyer', wants, title, params, maxPriceUsdc, carrier, buyerKey = 'requester.key', verifierKey = 'verifier.key', log = console.log, extraBids = [] }) {
   const rec = { at: new Date().toISOString(), messages: [] };
   const note = async (m) => { rec.messages.push({ ...m, envelope: await publish(carrier, m) }); };
   const job = newJob({ buyer, wants, title, params, maxPriceUsdc });
@@ -80,19 +81,17 @@ export async function runJob({ buyer = 'buyer', wants, title, params, maxPriceUs
   rec.table = table;
   if (!winner) { await note({ type: 'no-award', jobId: job.jobId, table }); log('no bid passes'); return rec; }
   const w = market.find((s) => s.name === winner.seller);
-  const p = await pay({ from: buyer, to: w.name, amount: String(winner.priceE6 / 1e6), task: `exchange:${job.jobId}` });
-  if (p.status !== 'paid') throw new Error(`pay ${p.status}: ${p.reason}`);
+  // the award funds ScorePayEscrow for the winner; the release pays it score% of this and refunds the rest
+  const p = await fundJob({ buyerKey, agentId: w.agentId, amount: String(winner.priceE6 / 1e6), task: `exchange:${job.jobId}`, verifier: keyAccount(verifierKey).address });
   await note({ type: 'award', jobId: job.jobId, seller: w.name, agentId: w.agentId, escrowId: p.escrowId, payTx: p.tx, table });
-  log(`AWARD ${w.name} escrow ${p.escrowId} pay ${p.tx}`);
-  // the winner works only once the escrow names it and is funded
-  const e = await escrowOf(p.escrowId);
-  if (e.status !== 'Funded' || String(e.agentId) !== String(w.agentId)) throw new Error(`escrow ${p.escrowId} is ${e.status} for agent ${e.agentId}`);
-  const s = await settle({ escrowId: p.escrowId, seller: w, job: { title, params }, log });
+  log(`AWARD ${w.name} escrow ${p.escrowId} fund ${p.tx}`);
+  // the winner works only once the escrow names it and is funded (settleByScore re-reads it before serving)
+  const s = await settleByScore({ escrowId: p.escrowId, seller: w, job: { title, params }, verifierKey, log });
   await note({ type: 'delivery', jobId: job.jobId, seller: w.name, delivery: s.delivery });
-  await note({ type: 'settled', jobId: job.jobId, seller: w.name, score: s.verdict.score, reasons: s.verdict.reasons, releaseTx: s.releaseTx, feedbackRecorded: s.feedbackRecorded });
+  await note({ type: 'settled', jobId: job.jobId, seller: w.name, score: s.verdict.score, reasons: s.verdict.reasons, paid: s.paid, refunded: s.refunded, releaseTx: s.releaseTx, feedbackRecorded: s.feedbackRecorded });
   await note({ type: 'proof', jobId: job.jobId, seller: w.name, releaseTx: s.releaseTx, resultHash: s.resultHash, result: s.result });
   log(`SETTLED ${w.name} ${s.verdict.score}/100 release ${s.releaseTx}`);
-  Object.assign(rec, { jobId: job.jobId, title, seller: w.name, agentId: w.agentId, priceE6: winner.priceE6, payTx: p.tx, escrowId: p.escrowId, score: s.verdict.score, releaseTx: s.releaseTx, resultHash: s.resultHash, result: s.result });
+  Object.assign(rec, { jobId: job.jobId, title, seller: w.name, agentId: w.agentId, priceE6: winner.priceE6, payTx: p.tx, escrowId: p.escrowId, score: s.verdict.score, paid: s.paid, refunded: s.refunded, releaseTx: s.releaseTx, resultHash: s.resultHash, result: s.result });
   fs.appendFileSync(EXCHANGE_LOG, `${JSON.stringify(rec, big)}\n`);
   return rec;
 }
