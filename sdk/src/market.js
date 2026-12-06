@@ -11,11 +11,21 @@ import { escrowOf, pay, release } from './leash.js';
 export const MARKET_LOG = path.join(REPO, 'deployments', 'sepolia-market.jsonl');
 const big = (_k, v) => (typeof v === 'bigint' ? v.toString() : v);
 
-/** The workers this repo runs, by the base of a seller's label (oracle-2 is served by oracle's worker). */
-async function workerFor(label) {
-  const base = label.replace(/-\d+$/, '');
-  const f = new URL(`../workers/${base}.js`, import.meta.url);
-  return fs.existsSync(f) ? import(f.href) : null;
+/**
+ * The worker a seller runs: workers/<label>.js when the seller has its own strategy (oracle-2 resells an epoch
+ * attestation), else the service's worker by the label's base (oracle-3 runs oracle's).
+ */
+export async function workerFor(label) {
+  for (const f of [label, label.replace(/-\d+$/, '')].map((b) => new URL(`../workers/${b}.js`, import.meta.url))) {
+    if (fs.existsSync(f)) return import(f.href);
+  }
+  return null;
+}
+
+/** The buyer's check for a seller's service: always the service's own worker, never one the seller ships. */
+export async function checkerFor(label) {
+  const f = new URL(`../workers/${label.replace(/-\d+$/, '')}.js`, import.meta.url);
+  return fs.existsSync(f) ? (await import(f.href)).check : null;
 }
 
 /** Every seller live on chain right now with its records and reputation, read fresh. */
@@ -50,13 +60,14 @@ export async function settle({ escrowId, seller, job, log = console.log }) {
   const e = await escrowOf(escrowId);
   if (e.status !== 'Funded') throw new Error(`escrow ${escrowId} is ${e.status}, not Funded`);
   const w = await workerFor(seller.label);
+  const check = await checkerFor(seller.label);
   const atBlock = await pub.getBlockNumber();
   let delivery = null;
   let error = null;
   try {
     delivery = w ? await w.serve(job.params, { agentKeyFile: seller.keyFile }) : null;
   } catch (err) { error = err.shortMessage || err.message; }
-  const verdict = w ? await w.check({ ...job, atBlock }, delivery, { seller: seller.name }) : { score: 0, reasons: [`${seller.name} runs no worker: nothing delivered`] };
+  const verdict = w && check ? await check({ ...job, atBlock }, delivery, { seller: seller.name }) : { score: 0, reasons: [`${seller.name} runs no worker: nothing delivered`] };
   if (error) verdict.reasons.unshift(`worker failed: ${error}`);
   const result = JSON.stringify({ job, delivery, verdict }, big);
   log(`check ${seller.name}: ${verdict.score}/100 ${verdict.reasons.join('; ') || 'matches the pool'}`);
