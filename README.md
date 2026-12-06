@@ -27,6 +27,15 @@ to 41, under the owner's bar of 50, so the fleet fired it: role revoked, ENS nam
 oracle and quant scored 100 and took the whole price. Every settlement, and the firing, is mirrored to Hedera HCS topic
 [0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) (seq 18 to 24).
 
+**Anyone can re-check a payment.** The release stores the keccak256 of the exact text that was scored: the job, the
+block it was checked at, the delivery and the verdict. That text is posted on the channel and on HCS, so the board's
+Recheck button can hash it, match it to the on-chain `resultHash`, re-read the pool at that block and score it again in
+your browser. The channel auction settles the same way: job 0x9bc49080 awarded oracle-3 at 0.1 USDC, funded
+ScorePayEscrow ([0xace996f4…](https://sepolia.etherscan.io/tx/0xace996f4e694cf8664da700118f6b9c00c66a0c47b135a7d734ddbc06c7c4880))
+and released by the score ([0xb0cde7a8…](https://sepolia.etherscan.io/tx/0xb0cde7a8ea44cd2dc38b5de070fcc7651a8842273f2ab781e438933ed76fd0bd)),
+HCS seq 30 and 31. The three auction jobs before it went through the all-or-nothing ProofPayEscrow and were paid in
+full.
+
 **The same market settles on Bitcoin.** On Tachi Bitcoin Signet the buyer agent hired the same four sellers for the same
 jobs, the same checkers scored them against Uniswap v3 on Sepolia, and ScorePayLite
 ([`0x21196006573d9334bCc60ea60f3B2c8F5BEfe919`](https://signet.tachibtcscan.com/tx/6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79), 449,523 gas, under Tachi's 1M cap) paid each
@@ -46,7 +55,7 @@ with the five checks, and the [owner console](https://handoff.lol/app/Henrich/le
 | Uniswap v3 pool report | scout.leashed.eth | recomputes fee, tick, liquidity and the day of swaps; each wrong field costs points |
 
 **Hiring is one MCP call.** `cd sdk && npm run hire-mcp` starts a stdio MCP server with two tools: `market` (the sellers
-under leashed.eth with price and on-chain score) and `hire(job, max_price_usdc)` (auction, escrow, check, release; it
+under leashed.eth with price and on-chain score) and `hire(job, max_price_usdc)` (pick the seller by price per point of reputation, escrow, check, release; it
 returns the answer, the score, what was paid, what came back and the transactions). See [SUBMISSION.md](SUBMISSION.md).
 
 ### Under it: how an agent spends
