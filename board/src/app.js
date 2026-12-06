@@ -4,8 +4,8 @@
 // The auction behind each escrow (the job, every bid, why each loser was out) comes from the public handoff channel
 // leashed-exchange, joined to the chain by escrow id; the money and the score always come from the chain.
 // The page reads only; it holds no key and sends nothing.
-//   ?rpc=<url>   read through another Sepolia RPC
-import { createPublicClient, formatUnits, getAddress, http, parseAbiItem, zeroAddress } from 'viem';
+//   ?rpc=<url>   read through another Sepolia RPC only (by default a public RPC, then two more if it limits or fails)
+import { createPublicClient, fallback, formatUnits, getAddress, http, parseAbiItem, zeroAddress } from 'viem';
 import { sepolia } from 'viem/chains';
 import { labelRegisteredEvent, resolveAgentName } from '../../sdk/src/ens.js';
 
@@ -14,7 +14,9 @@ const q = new URLSearchParams(location.search);
 const RPC = (() => { const r = q.get('rpc'); return r && /^https?:\/\//i.test(r) ? r : 'https://rpc.sepolia.ethpandaops.io'; })();
 const SCAN = 'https://sepolia.etherscan.io';
 const ENS_APP = 'https://sepolia.app.ens.domains';
-const client = createPublicClient({ chain: sepolia, transport: http(RPC, { retryCount: 2 }) });
+const FALLBACK = ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'];
+const rpcT = (u) => http(u, { retryCount: 3, retryDelay: 400 });
+const client = createPublicClient({ chain: sepolia, transport: q.get('rpc') ? rpcT(RPC) : fallback([RPC, ...FALLBACK].map(rpcT)) });
 const FROM = BigInt(D.fromBlock);
 const POLL_MS = 12_000;
 const HANDOFF = 'https://handoff.lol';
