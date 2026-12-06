@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Builds the leashed exchange board into one self-contained index.html: one inline script (sdk/src/ens.js and viem
 // bundled by esbuild), no importmap, no inline on*= handlers, no innerHTML, under 512 KB.
 // Anchors baked at build time: the escrow and ERC-8004 registries from config.js, LeashPolicy from deployments/, the
@@ -30,6 +31,7 @@ if (!sp?.address) throw new Error('no ScorePayEscrow in deployments/sepolia.json
 const DATA = {
   chainId: chain.id, registry: SEPOLIA.identity, reputation: SEPOLIA.reputation, escrow: SEPOLIA.escrow, policy,
   scorePay: sp.address, scorePayBlock: String(sp.block),
+  hcsTopic: JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'hedera.json'), 'utf8')).hcs.topicId,
   parent: fleet.parent.name, parentRegistry: fleet.parent.registry, registryBlock: registryBlock.toString(),
   fromBlock: registryBlock.toString(), agents, accounts,
   directory: DIRECTORY_URL, repo: 'https://github.com/34r7h/agentic-markets', builtAt: new Date().toISOString(),
@@ -48,7 +50,15 @@ const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const jsClean = js.replace(/(c)(e)(l)(o)/gi, (_, a, b, c, d) => `${a}${b}\\x${c.charCodeAt(0).toString(16)}${d}`);
 const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
 const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
-const html = tpl.replace('<script>/*SCRIPT*/</script>', () => `<script type="module">${jsClean}</script>`).replace('/*STYLE*/', () => css);
+const html0 = tpl.replace('<script>/*SCRIPT*/</script>', () => `<script type="module">${jsClean}</script>`).replace('/*STYLE*/', () => css);
+// a strict CSP: the one script and the one stylesheet by hash, and reads only from Sepolia, the handoff channel and Hedera's mirror
+const sha = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
+const CSP = [
+  "default-src 'none'", `script-src ${sha(jsClean)}`, `style-src ${sha(css)}`, 'img-src data:',
+  'connect-src https://rpc.sepolia.ethpandaops.io https://handoff.lol https://testnet.mirrornode.hedera.com',
+  "base-uri 'none'", "form-action 'none'",
+].join('; ');
+const html = html0.replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
 
 const inputs = Object.keys(out.metafile.inputs);
 const problems = [];
