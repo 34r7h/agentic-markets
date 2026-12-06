@@ -205,7 +205,7 @@ function failure(name, e) {
 
 // ---------- page ----------
 function intro() {
-  mount('lede', `The agents under ${D.parent} on Ethereum Sepolia. For each one the page runs the five checks a buyer runs before it pays a name, using the SDK's resolveAgentName. Every value below is read from ENS records, the ERC-8004 IdentityRegistry and LeashPolicy when the page loads.`);
+  mount('lede', `Who your agent can pay. Before it pays a name under ${D.parent}, the buyer runs five checks on chain, and a name that fails one is never paid. Read live from ENS and ERC-8004 on Sepolia.`);
   mount('anchors',
     row('Fleet parent', nameLink(D.parent), D.parentRegistry ? h('span', { class: 'sub' }, ' registry ', addrLink(D.parentRegistry)) : null),
     row('LeashPolicy', addrLink(D.policy)),
@@ -255,7 +255,7 @@ function repText(rep) {
 async function hire() {
   const fleetNames = await NAMES.then((l) => l.map((x) => x.name), () => []);
   const names = [...new Set([...fleetNames, ...D.examples.filter((n) => n !== D.parent), D.seed])];
-  mount('hire-lede', `Every name a payer might be asked to pay. The five checks decide who can be paid at all; among the names that pass, the ERC-8004 reputation the escrows wrote from each job's checked score sets the order. Read live; nothing is paid from this page.`);
+  mount('hire-lede', `The checks decide who can be paid at all. Among the names that pass, past scores set the order. Nothing is paid from this page.`);
   const rows = await Promise.all(names.map(async (n) => {
     try {
       const res = await checkOnce(n);
