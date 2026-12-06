@@ -21,6 +21,8 @@ const fleet = fleetState();
 if (!fleet.parent?.name) throw new Error('no fleet parent in deployments/sepolia-fleet.json');
 const { policy } = deployments();
 if (!fleet.parent.registry || !fleet.parent.registry_tx) throw new Error('no parent registry / registry_tx in deployments/sepolia-fleet.json');
+const scorePay = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia.json'), 'utf8')).contracts?.ScorePayEscrow?.address;
+if (!scorePay) throw new Error('no ScorePayEscrow in deployments/sepolia.json');
 const registryBlock = (await pub.getTransactionReceipt({ hash: fleet.parent.registry_tx })).blockNumber;
 
 const DATA = {
@@ -28,6 +30,7 @@ const DATA = {
   registry: SEPOLIA.identity,
   reputation: SEPOLIA.reputation,
   escrow: SEPOLIA.escrow,
+  scorePay,
   parent: fleet.parent.name,
   parentRegistry: fleet.parent.registry || null,
   policy,

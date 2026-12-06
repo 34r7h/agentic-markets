@@ -235,27 +235,28 @@ async function fleet() {
 
 // ---------- hire: the ranking a payer makes before it pays ----------
 // Verified names first, ranked by the ERC-8004 reputation the escrow wrote (average, then jobs); a name that fails any
-// check is never paid, whatever its reputation. Reputation is read from the ReputationRegistry, filtered to the escrow.
+// check is never paid, whatever its reputation. Reputation is read from the ReputationRegistry, filtered to the two
+// escrows that write it: ProofPayEscrow and the exchange's ScorePayEscrow, whose release writes the checker's score.
 const repAbi = [{ type: 'function', name: 'getSummary', stateMutability: 'view',
   inputs: [{ type: 'uint256' }, { type: 'address[]' }, { type: 'string' }, { type: 'string' }],
   outputs: [{ type: 'uint64' }, { type: 'int128' }, { type: 'uint8' }] }];
 async function reputation(agentId) {
   if (agentId === null || agentId === undefined) return null;
-  const [count, value, dec] = await client.readContract({ address: D.reputation, abi: repAbi, functionName: 'getSummary', args: [BigInt(agentId), [D.escrow], 'proofpay', ''] });
+  const [count, value, dec] = await client.readContract({ address: D.reputation, abi: repAbi, functionName: 'getSummary', args: [BigInt(agentId), [D.escrow, D.scorePay], 'proofpay', ''] });
   return { count: Number(count), average: count ? Number(value) / 10 ** dec : 0 };
 }
 
 function repText(rep) {
   if (rep === null) return 'no agent on the registry';
   if (rep === undefined) return 'reputation unreadable';
-  if (!rep.count) return 'no paid jobs yet';
-  return `${rep.average.toLocaleString('en-US', { maximumFractionDigits: 1 })}/100 over ${rep.count} paid job${rep.count === 1 ? '' : 's'}`;
+  if (!rep.count) return 'no scored jobs yet';
+  return `${rep.average.toLocaleString('en-US', { maximumFractionDigits: 1 })}/100 over ${rep.count} scored job${rep.count === 1 ? '' : 's'}`;
 }
 
 async function hire() {
   const fleetNames = await NAMES.then((l) => l.map((x) => x.name), () => []);
   const names = [...new Set([...fleetNames, ...D.examples.filter((n) => n !== D.parent), D.seed])];
-  mount('hire-lede', `Every name a payer might be asked to pay, The five checks decide who can be paid at all; among the names that pass, the ERC-8004 reputation the escrow wrote on paid, verified jobs sets the order. Read live; nothing is paid from this page.`);
+  mount('hire-lede', `Every name a payer might be asked to pay. The five checks decide who can be paid at all; among the names that pass, the ERC-8004 reputation the escrows wrote from each job's checked score sets the order. Read live; nothing is paid from this page.`);
   const rows = await Promise.all(names.map(async (n) => {
     try {
       const res = await checkOnce(n);
