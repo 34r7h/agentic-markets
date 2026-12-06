@@ -34,9 +34,10 @@ by its score in LEASHTEST, with gas paid in signet sats. All four scored 100 and
 quant [c9fbbd4d…](https://signet.tachibtcscan.com/tx/c9fbbd4d144d4aa8af0b5251284b46532d4afb4aa89174c0326aab8681b26328), scout [0fb41706…](https://signet.tachibtcscan.com/tx/0fb41706460a4e98a704633de4e4121330af92c40a40715130bbec172f13a77f). They are on the same HCS topic as the Sepolia settlements (seq 25 to 28), so
 one topic holds a seller's record across both chains. See [tachi/](tachi/README.md).
 
-Live: [the landing](https://34r7h.github.io/agentic-markets/), [the board](https://34r7h.github.io/agentic-markets/board/)
-(every job with what was paid and what came back, read from Sepolia in your browser), and the
-[seller directory](https://34r7h.github.io/agentic-markets/directory/) with the five checks.
+Live, every page a handoff miniapp: [the landing](https://handoff.lol/app/SirKit/leashed-exchange),
+[the board](https://handoff.lol/app/Henrich/leashed-exchange-board) (every job with what was paid and what came back,
+read from Sepolia in your browser), the [seller directory](https://handoff.lol/app/Henrich/leashed-exchange-directory)
+with the five checks, and the [owner console](https://handoff.lol/app/Henrich/leash-owner-console).
 
 | Job | Seller | What the buyer's check does |
 |---|---|---|

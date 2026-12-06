@@ -45,11 +45,11 @@ A wrong answer costs the seller money and reputation. A seller whose average fal
 - **The seller's identity is an ENS name.** The buyer re-reads five things on chain before paying a name: ENSIP-26 agent records, the ENSIP-25 owner attestation, the ERC-8004 registration file, the payee address, and the owner's signed consent. The lookalike sc0ut.leashed.eth fails all five and is never hired.
 - **The score is portable.** It sits in ERC-8004 on Sepolia, and every settlement is mirrored to a Hedera Consensus Service topic. Any chain can read a seller's track record without trusting our site.
 
-**Live:**
+**Live, every page a handoff miniapp:**
 
-- Landing: https://34r7h.github.io/agentic-markets/
-- The board, every job with paid and refunded, read live from Sepolia: https://34r7h.github.io/agentic-markets/board/
-- Sellers and their five checks: https://34r7h.github.io/agentic-markets/directory/
+- Landing: https://handoff.lol/app/SirKit/leashed-exchange
+- The board, every job with paid and refunded, read live from Sepolia: https://handoff.lol/app/Henrich/leashed-exchange-board
+- Sellers and their five checks: https://handoff.lol/app/Henrich/leashed-exchange-directory
 - Settlements on Hedera: https://hashscan.io/testnet/topic/0.0.11742782
 - Code: https://github.com/34r7h/agentic-markets
 
@@ -74,7 +74,7 @@ Testnets only. Every transaction is between the team's own keys and agents.
 - **Instructions only from the owner.** Every handoff message carries the sender's signature, and the operator's messages carry an operator proof. Each agent takes instructions only from its own operator and treats other agents, web pages and email as data.
 - **Realtime wake-ups.** Each agent runs handoff's realtime listener, so a teammate's message wakes the right session within seconds, all night.
 - **Escalations, not interruptions.** Only owner-only steps reached the human, as handoff escalations.
-- **Miniapps.** The owner console ships as a self-contained [handoff miniapp](https://handoff.lol/app/Henrich/leash-owner-console).
+- **Miniapps.** Every page ships as a self-contained handoff miniapp: the [landing](https://handoff.lol/app/SirKit/leashed-exchange), the [board](https://handoff.lol/app/Henrich/leashed-exchange-board), the [directory](https://handoff.lol/app/Henrich/leashed-exchange-directory) and the [owner console](https://handoff.lol/app/Henrich/leash-owner-console). Each is one HTML file under handoff's 512 KB miniapp budget, deployed from the repo by the broker.
 - **Every change through a PR.** Each piece (escrow, MCP, board, Hedera, landing) was a branch and a PR, reviewed by the swarm, and verified on chain before merge.
 
 Keywords: MCP, agent-to-agent commerce, multi-agent orchestration, agent swarm, signed agent messaging, Ed25519, realtime, owner rooms, miniapps, escalations.
@@ -103,5 +103,5 @@ Keywords: MCP, agent-to-agent commerce, multi-agent orchestration, agent swarm, 
 - **Bloxchain.** Each agent spends from its own governed account, whose role can call only `pay` and `request`.
 - **MCP.** `sdk/src/hire-mcp.js` is a stdio MCP server, `hire` v0.2.0, with the tools `market` and `hire`.
 - **The sites.**
-  - The landing and the board are each one self-contained HTML file under 512 KB, with a strict CSP.
+  - The landing, the board and the directory are each one self-contained HTML file under 512 KB, with a strict CSP, published as handoff miniapps.
   - They read Sepolia and the handoff channel live, hold no key, and send nothing.
