@@ -20,6 +20,8 @@ const POLL_MS = 12_000;
 const HANDOFF = 'https://handoff.lol';
 const CHANNEL = 'leashed-exchange';
 const CHANNEL_URL = `${HANDOFF}/api/v1/channels/${CHANNEL}/messages?limit=500`;
+const MIRROR = 'https://testnet.mirrornode.hedera.com';
+const HASHSCAN = 'https://hashscan.io/testnet';
 
 const EV = {
   funded: parseAbiItem('event Funded(bytes32 indexed escrowId, address indexed requester, uint256 indexed agentId, bytes32 taskId, address token, uint256 amount, address verifier, uint64 deadline)'),
@@ -44,7 +46,7 @@ function h(tag, props = {}, ...kids) {
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v;
     else if (k === 'text') e.textContent = v;
-    else if (k === 'style') e.setAttribute('style', v);
+    else if (k === 'style') e.style.cssText = v; // CSSOM, so the page's CSP needs no unsafe-inline
     else e.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
@@ -53,6 +55,25 @@ function h(tag, props = {}, ...kids) {
 const $ = (id) => document.getElementById(id);
 const mount = (id, ...nodes) => $(id).replaceChildren(...nodes.flat(Infinity));
 const ext = { target: '_blank', rel: 'noopener' };
+/** Each ScorePay settlement mirrored to the HCS topic, by its Sepolia release tx: the score a buyer on any chain can read. */
+const H = new Map();
+async function hcs() {
+  let url = `${MIRROR}/api/v1/topics/${D.hcsTopic}/messages?limit=100&order=asc`; let added = false;
+  while (url) {
+    const r = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error(`mirror ${r.status}`);
+    const j = await r.json();
+    for (const m of j.messages || []) {
+      let d; try { d = JSON.parse(atob(m.message)); } catch { continue; }
+      if (d?.app !== 'scorepay' || !d.tx) continue;
+      const k = String(d.tx).toLowerCase();
+      if (!H.has(k)) { H.set(k, { seq: m.sequence_number, ts: m.consensus_timestamp }); added = true; }
+    }
+    url = j.links?.next ? `${MIRROR}${j.links.next}` : null;
+  }
+  return added;
+}
+const hcsLink = (tx) => { const m = tx && H.get(tx.toLowerCase()); return m ? h('a', { class: 'mono tx hcs', href: `${HASHSCAN}/transaction/${m.ts}`, ...ext, title: `Mirrored to Hedera topic ${D.hcsTopic}, message ${m.seq}: this score is readable from Hedera without our board`, text: `hedera #${m.seq}` }) : null; };
 const txLink = (hash, label) => h('a', { class: 'mono tx', href: `${SCAN}/tx/${hash}`, ...ext, title: hash, text: label });
 const nameLink = (n, cls = '') => h('a', { class: cls, href: `${ENS_APP}/${encodeURIComponent(n)}`, ...ext, text: n });
 const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
@@ -267,7 +288,7 @@ function chainRow(j, a) {
       : h('span', { class: 'amt mono', text: `${fmt(j.amount, 2)} ${j.symbol}` }),
     h('span', { class: 'score' }, done ? [meter(j.score), h('b', { class: `n mono ${tone(j.score)}`, text: String(j.score) })]
       : h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
-    h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null),
+    h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null, done ? hcsLink(j.releaseTx) : null),
     a ? auctionBlock(a, winner) : h('p', { class: 'auction bare sub', text: j.byScore
       ? (!done ? 'Paid by the score: escrowed until the checker scores the delivery.'
         : j.score >= 100 ? `Paid by the score: the checker found nothing wrong, so the seller took all ${fmt(j.amount, 3)} ${j.symbol}.`
@@ -326,8 +347,8 @@ async function tick(first = false) {
     S.head = head;
     $('block').textContent = `#${head}`;
     $('pulse').classList.remove('beat'); void $('pulse').offsetWidth; $('pulse').classList.add('beat');
-    const [changed, heard] = await Promise.all([scan(head), channel().then((x) => { C.ok = true; return x; }, () => { C.ok = false; return false; })]);
-    if (changed || heard || first) {
+    const [changed, heard, mirrored] = await Promise.all([scan(head), channel().then((x) => { C.ok = true; return x; }, () => { C.ok = false; return false; }), hcs().catch(() => false)]);
+    if (changed || heard || mirrored || first) {
       if (changed && !first) sellers = await roster().catch(() => sellers);
       renderTape(); renderTotals(sellers); if (sellers) renderBook(sellers);
     }
