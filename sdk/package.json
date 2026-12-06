@@ -11,7 +11,8 @@
     "check": "node scripts/check-name.mjs",
     "mcp": "node src/mcp.js",
     "agent": "node agent/run.mjs",
-    "e2e:fork": "node test/fork-e2e.mjs"
+    "e2e:fork": "node test/fork-e2e.mjs",
+    "hire-mcp": "node src/hire-mcp.js"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "bin": {
-    "leash-mcp": "src/mcp.js"
+    "leash-mcp": "src/mcp.js",
+    "hire-mcp": "src/hire-mcp.js"
   }
 }

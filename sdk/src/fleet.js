@@ -286,6 +286,9 @@ export async function evolve({ below, respawn = true, log = console.log }) {
 
 export async function reputationOf(agentId) {
   const abi = parseAbi(['function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)']);
-  const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), [SEPOLIA.escrow], 'proofpay', ''] });
+  // every escrow that writes proofpay feedback counts: the original ProofPay and ScorePayEscrow (paid by the score)
+  const sp = readJson(DEPLOYMENTS).contracts?.ScorePayEscrow?.address;
+  const clients = [SEPOLIA.escrow, ...(sp ? [getAddress(sp)] : [])];
+  const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), clients, 'proofpay', ''] });
   return { count, average: count ? Number(value) / 10 ** dec : 0 };
 }
