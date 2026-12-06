@@ -1,6 +1,6 @@
 :root {
   --bg: #07090b; --panel: #0d1114; --panel-2: #12181c; --line: #1d262c; --line-2: #2a363e;
-  --ink: #e8eef0; --ink-2: #9aa8ae; --ink-3: #6b7b83;
+  --ink: #e8eef0; --ink-2: #9aa8ae; --ink-3: #7a8a92;
   --acc: #d4ff4f; --acc-ink: #0b0d10; --ok: #4fffb0; --warn: #ffc94f; --bad: #ff5f6d;
   --r: 10px; --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: ui-sans-serif, -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
