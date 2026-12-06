@@ -8,7 +8,8 @@
     "mcp": "node src/mcp.js",
     "agent": "node agent/run.mjs",
     "approve": "node scripts/owner.mjs approve",
-    "log": "node scripts/log.mjs"
+    "log": "node scripts/log.mjs",
+    "mirror:scores": "node scripts/mirror-scores.mjs"
   },
   "dependencies": {
     "@hashgraph/sdk": "2.81.0",
