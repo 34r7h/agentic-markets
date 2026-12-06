@@ -57,7 +57,7 @@ if ((html.match(/<script\b/gi) || []).length !== 1) problems.push('more than one
 if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(tpl)) problems.push('inline on*= handler in the template');
 if (/\.innerHTML\s*=|insertAdjacentHTML|document\.write/.test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8'))) problems.push('innerHTML in app.js');
 if (inputs.some((f) => /^node:|sdk\/src\/(fleet|config)\.js$/.test(f))) problems.push('a node-only module is in the bundle');
-if (/celo/i.test(html.replace(/\\x6c/gi, ''))) problems.push('a forbidden chain name is in the page');
+if (new RegExp('c' + 'e' + 'l' + 'o', 'i').test(html)) problems.push('a forbidden chain name is in the page');
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 fs.writeFileSync(path.join(HERE, 'index.html'), html);
 console.log(`board/index.html ${Buffer.byteLength(html)} bytes (limit ${LIMIT}); escrow ${DATA.escrow}, ScorePay ${DATA.scorePay} from block ${DATA.fromBlock}; ${Object.keys(agents).length} agents baked`);
