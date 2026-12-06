@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { SEPOLIA, DIRECTORY_URL, chain, publicClient as pub } from '../sdk/src/config.js';
 import { deployments, fleetState } from '../sdk/src/fleet.js';
+import { FONTS } from '../fonts/fonts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
@@ -55,13 +56,13 @@ const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // viem's bundled ENS normalisation table happens to spell a chain this project does not use; escape one letter so the
 // literal's value is unchanged and the repo stays clean of it.
 const jsClean = js.replace(/(c)(e)(l)(o)/gi, (_, a, b, c, d) => `${a}${b}\\x${c.charCodeAt(0).toString(16)}${d}`);
-const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
+const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8').replace('/*FONTS*/', () => FONTS);
 const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
 const html0 = tpl.replace('<script>/*SCRIPT*/</script>', () => `<script type="module">${jsClean}</script>`).replace('/*STYLE*/', () => css);
 // a strict CSP: the one script and the one stylesheet by hash, and reads only from Sepolia, the handoff channel and Hedera's mirror
 const sha = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 const CSP = [
-  "default-src 'none'", `script-src ${sha(jsClean)}`, `style-src ${sha(css)}`, 'img-src data:',
+  "default-src 'none'", `script-src ${sha(jsClean)}`, `style-src ${sha(css)}`, 'font-src data:', 'img-src data:',
   'connect-src https://rpc.sepolia.ethpandaops.io https://ethereum-sepolia-rpc.publicnode.com https://sepolia.gateway.tenderly.co https://handoff.lol https://testnet.mirrornode.hedera.com',
   "base-uri 'none'", "form-action 'none'",
 ].join('; ');

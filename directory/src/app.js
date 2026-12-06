@@ -38,16 +38,19 @@ function h(tag, props = {}, ...kids) {
 const $ = (id) => document.getElementById(id);
 const mount = (id, ...nodes) => $(id).replaceChildren(...nodes.flat(Infinity));
 const ext = { target: '_blank', rel: 'noopener' };
-const addrLink = (a) => (a ? h('a', { class: 'mono', href: `${SCAN}/address/${a}`, ...ext, text: a }) : h('span', { class: 'none', text: 'none' }));
+const addrLink = (a) => (a ? h('a', { class: 'hash', href: `${SCAN}/address/${a}`, ...ext, text: a }) : h('span', { class: 'none', text: 'none' }));
 const nameLink = (n) => h('a', { href: `${ENS_APP}/${encodeURIComponent(n)}`, ...ext, text: n });
 const none = (t = 'none') => h('span', { class: 'none', text: t });
 const host = (u) => { try { return new URL(u).host; } catch { return u; } };
 const SVG = 'http://www.w3.org/2000/svg';
+// the score cell the board uses: the figure, then a square 0-100 bar; red under 50
+const scoreCell = (score) => h('span', { class: `sc ${score < 50 ? 'lo' : ''}` }, h('b', { class: 'n', text: String(score) }),
+  h('span', { class: 'bar', role: 'img', 'aria-label': `average ${score} of 100`, style: `--s:${Math.max(0, Math.min(100, score))}` }));
 function mark(ok) {
   const s = document.createElementNS(SVG, 'svg');
   s.setAttribute('viewBox', '0 0 16 16');
   s.setAttribute('aria-hidden', 'true');
-  s.setAttribute('class', 'mark');
+  s.setAttribute('class', 'tick');
   const p = document.createElementNS(SVG, 'path');
   p.setAttribute('d', ok ? 'M3 8.5 6.5 12 13 4.5' : 'M4 4l8 8M12 4l-8 8');
   s.append(p);
@@ -135,13 +138,13 @@ function records({ r, ensip25Key, ensip25, consent, tok }) {
     h('h4', { text: 'ENS and ERC-8004' }),
     h('dl', { class: 'facts' },
       row('Address (addr)', addrLink(r.address)),
-      row('agent-endpoint[web] (ENSIP-26)', r.endpoints.web ? h('a', { class: 'mono', href: r.endpoints.web, ...ext, text: r.endpoints.web }) : none('not set')),
-      row('agent-endpoint[mcp] (ENSIP-26)', r.endpoints.mcp ? h('span', { class: 'mono', text: r.endpoints.mcp }) : none('not set')),
+      row('agent-endpoint[web] (ENSIP-26)', r.endpoints.web ? h('a', { class: 'hash', href: r.endpoints.web, ...ext, text: r.endpoints.web }) : none('not set')),
+      row('agent-endpoint[mcp] (ENSIP-26)', r.endpoints.mcp ? h('span', { class: 'hash', text: r.endpoints.mcp }) : none('not set')),
       row('agent-context (ENSIP-26)', ctx
-        ? h('details', { class: 'ctx' }, h('summary', { text: `${r.context.type || 'JSON'}, ${r.context.registrations?.length ?? 0} registration(s)` }), h('pre', { class: 'mono', text: ctx }))
+        ? h('details', { class: 'ctx' }, h('summary', { text: `${r.context.type || 'JSON'}, ${r.context.registrations?.length ?? 0} registration(s)` }), h('pre', { text: ctx }))
         : none('not set')),
       row('agent-registration (ENSIP-25)', ensip25Key
-        ? h('span', {}, h('span', { class: 'mono key', text: ensip25Key }), ' = ', ensip25 === null ? none('not set') : h('span', { class: 'mono', text: JSON.stringify(ensip25) }))
+        ? h('span', {}, h('span', { class: 'hash key', text: ensip25Key }), ' = ', ensip25 === null ? none('not set') : h('span', { class: 'mono', text: JSON.stringify(ensip25) }))
         : none('no agent declared')),
       row('ERC-8004 agent', r.agentId !== null
         ? h('span', {}, h('a', { class: 'mono', href: `${SCAN}/nft/${D.registry}/${r.agentId}`, ...ext, text: `#${r.agentId}` }), ' on ', h('a', { class: 'mono', href: `${SCAN}/address/${D.registry}`, ...ext, text: 'IdentityRegistry' }))
@@ -156,7 +159,7 @@ function records({ r, ensip25Key, ensip25, consent, tok }) {
       row('leash.price', r.price ? h('span', { class: 'mono', text: r.price }) : none('not set')),
       row('leash.policy', r.leash.policy ? addrLink(r.leash.policy) : none('not set')),
       row('leash.token', r.leash.token ? h('span', {}, addrLink(r.leash.token), tok ? h('span', { class: 'sub', text: ` ${tok.symbol}` }) : null) : none('not set')),
-      row('leash.consent', consent ? h('span', { class: 'mono key', text: consent }) : none('not set'),
+      row('leash.consent', consent ? h('span', { class: 'hash key', text: consent }) : none('not set'),
         capsDiffer ? h('span', { class: 'diff', text: ' policy records differ from the chain' }) : null),
       row('Account owner', addrLink(r.leash.owner)),
     ),
@@ -270,13 +273,15 @@ async function hire() {
     || (a.r?.verified ? perPoint(a) - perPoint(b) || priceOf(a) - priceOf(b) : (b.pass ?? -1) - (a.pass ?? -1)));
   let rank = 0;
   mount('hire', rows.map((x) => {
-    if (x.err) return h('li', { class: 'hire-row fail' }, h('span', { class: 'rank', text: '–' }), h('b', { class: 'who', text: x.n }), h('span', { class: 'error', text: `unreadable through ${host(RPC)}` }));
+    if (x.err) return h('li', { class: 'hire-row fail' }, h('span', { class: 'sc' }, h('span', { class: 'state', text: 'unread' })), h('b', { class: 'who', text: x.n }), h('span', { class: 'error', text: `unreadable through ${host(RPC)}` }));
     const ok = x.r.verified;
+    const avg = x.rep?.count ? Math.round(x.rep.average) : null;
     return h('li', { class: `hire-row ${ok ? 'pass' : 'fail'}`, 'data-name': x.n },
-      h('span', { class: 'rank mono', text: ok ? String(++rank) : '–' }),
-      h('span', { class: 'who' }, nameLink(x.n), x.r.service ? h('span', { class: 'sub', text: ` ${x.r.service}${x.r.price ? `, ${x.r.price}` : ''}` }) : null),
+      avg !== null && ok ? scoreCell(avg) : h('span', { class: 'sc' }, h('span', { class: 'state', text: ok ? 'unrated' : 'refused' })),
+      h('span', { class: 'who' }, h('span', { class: 'rank', text: ok ? `${++rank}.` : '' }), nameLink(x.n),
+        x.r.service ? h('span', { class: 'sub', text: x.r.service }) : null),
       h('span', { class: 'checks-n' }, mark(ok), h('span', { text: `${x.pass} of 5 checks` })),
-      h('span', { class: 'rep', text: ok ? `${repText(x.rep)}${Number.isFinite(perPoint(x)) ? `, ${perPoint(x).toPrecision(2)} USDC a point` : ''}` : 'never paid' }),
+      h('span', { class: 'rep' }, ok ? [h('b', { text: x.r.price || 'no ask' }), h('span', { class: 'sub', text: `${x.rep?.count ? `${x.rep.count} scored job${x.rep.count === 1 ? '' : 's'}` : repText(x.rep)}${Number.isFinite(perPoint(x)) ? `, ${perPoint(x).toPrecision(2)} USDC a point` : ''}` })] : h('span', { class: 'sub', text: 'never paid' })),
       h('span', { class: 'call', text: ok ? (rank === 1 ? 'Hired first' : 'Next in line') : 'Refused' }));
   }));
 }

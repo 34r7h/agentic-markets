@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { FONTS } from '../fonts/fonts.mjs';
 import { SEPOLIA, chain, publicClient as pub } from '../sdk/src/config.js';
 import { deployments, fleetState } from '../sdk/src/fleet.js';
 
@@ -54,7 +55,7 @@ const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // The ENS normalisation table bundled from viem is base64 inside a string literal and happens to spell the name of a
 // chain this project does not use. Escape the third letter (\x4c / \x6c) so the literal's value is unchanged.
 const jsClean = js.replace(/(c)(e)(l)(o)/gi, (_, a, b, c, d) => `${a}${b}\\x${c.charCodeAt(0).toString(16)}${d}`);
-const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
+const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8').replace('/*FONTS*/', () => FONTS);
 const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
 const html = tpl.replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => jsClean);
 
