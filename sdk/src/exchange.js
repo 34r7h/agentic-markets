@@ -73,7 +73,7 @@ export async function runJob({ buyer = 'buyer', wants, title, params, maxPriceUs
   await note(job);
   log(`JOB ${title} (max ${maxPriceUsdc} USDC) ${job.jobId.slice(0, 10)}`);
   const market = await sellers();
-  const fit = market.filter((s) => s.verified && s.service && s.price && s.worker && new RegExp(wants, 'i').test(s.service));
+  const fit = market.filter((s) => s.verified && s.service && s.price && s.worker && s.keyFile && new RegExp(wants, 'i').test(s.service));
   const bids = [...(await Promise.all(fit.map((s) => bid(job, s)))), ...extraBids];
   for (const b of bids) { await note(b); log(`BID ${b.seller} ${b.priceE6 / 1e6} USDC`); }
   const { winner, table } = await judge(job, bids, market);

@@ -7,3 +7,5 @@ contracts/broadcast/*/31337/
 contracts/broadcast/**/dry-run/
 .video/
 hedera/.scratch/
+board/node_modules
+sdk/node_modules

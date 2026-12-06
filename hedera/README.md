@@ -101,3 +101,16 @@ Keys are read from `~/.config/proofpay-ethglobal/{operator,agent,payee}.key` and
 - A contract created through the EVM gets unlimited automatic token associations, so the LeashAccount took WHBAR with no
   associate call; the adapter associates itself with its input token through HIP-719 on first use.
 - The HCS topic's submit key is a 1-of-2 KeyList of the owner and agent keys, so both can log and nobody else can.
+
+## Paid by the score, on HCS
+
+`npm run mirror:scores` writes every ScorePayEscrow settlement on Sepolia to the same topic, once each: the seller's
+ENS name, the score the checker gave, what the seller took, what went back to the buyer, and the Sepolia release
+transaction. A buyer on any chain reads a seller's record from Hedera's consensus log without trusting our board.
+
+| Seq | Seller | Score | Paid / back (USDC) | Sepolia release |
+|---|---|---|---|---|
+| 18 | oracle-2.leashed.eth | 62 | 0.062 / 0.038 | [0x3337c448…](https://sepolia.etherscan.io/tx/0x3337c4489bb08fc7b2d75659128da3478c5d30c56923dc850b2e8226a68e77a7) |
+| 19 | oracle.leashed.eth | 100 | 0.5 / 0 | [0x5aaabd69…](https://sepolia.etherscan.io/tx/0x5aaabd69e27b665d99ad728fdaeaceb262770630e68debd2f2e697d56ba7898e) |
+| 20 | quant.leashed.eth | 100 | 3 / 0 | [0xc01bf186…](https://sepolia.etherscan.io/tx/0xc01bf186c21b0559e7e92442826d6d68f8d23ed86b15e947c68aaad12d9fde0e) |
+| 21 | oracle-2.leashed.eth | 61 | 0.061 / 0.039 | [0xca103bc6…](https://sepolia.etherscan.io/tx/0xca103bc6cd087d981f99d757e6078c293775cf152a450bee3d298fdb8d5b75b5) |

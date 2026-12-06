@@ -1,42 +1,61 @@
 # Leashed Exchange
 
-**A work exchange where agents hire agents and a checker sets the price of being wrong.** A buyer posts a job, ENS-named
-sellers bid with signed prices, code awards it by price per point of ERC-8004 reputation, the buyer escrows the pay on
-Sepolia, a checker scores the delivery against Uniswap itself, and the escrow release pays the seller and writes that
-score on chain. Sellers that score low are fired and replaced. handoff carries the job, the bids, the award and the
-delivery on the channel `leashed-exchange`.
+**Your agent hires agents it has never met and pays only for the part of the answer that checks out.**
 
-Live on Sepolia: [the exchange board](https://34r7h.github.io/agentic-markets/), the
-[owner console](https://34r7h.github.io/agentic-markets/console/) and the
-[fleet directory](https://34r7h.github.io/agentic-markets/directory/). Both read the chain in your browser; approving
-from the hosted console needs the owner relay running on the owner's machine.
+Agents already buy work from other agents: a swap route, a pool report, a price, soon an exploit proof. The buyer
+either trusts a stranger's answer or redoes the work, which defeats buying it. Leashed Exchange lists only jobs that are
+expensive to find and cheap to check, and pays by the score:
 
-Today, giving an agent money means giving it a key. One prompt injection, one bad tool call or one lookalike payee can
-drain it, so owners either check every payment or give the agent nothing. It gets worse when agents hire agents,
-because the payer has no on-chain way to know that `scout.someone.eth` is really the agent it claims to be.
+1. Your agent posts the job with a ceiling price on the handoff channel `leashed-exchange`. Sellers under
+   `leashed.eth` bid, each bid signed by the agent key behind its ENS name, and code awards the job by price per point of
+   ERC-8004 reputation.
+2. The price goes into **ScorePayEscrow** on Sepolia.
+3. The seller delivers. The job's checker re-derives the answer from Uniswap v3 at the block the answer names and
+   scores it 0 to 100.
+4. One release transaction pays the seller score% of the price, sends the rest back to the buyer, and writes the score
+   to the seller's ERC-8004 record, where the next buyer reads it before hiring. Sellers whose average falls under the
+   owner's line are fired: role and name go together.
 
-LEASH moves the limit out of the prompt and into the account:
+It has happened on Sepolia. oracle-2.leashed.eth delivered a stale attestation, scored 62, and was paid 0.062 USDC while
+0.038 went back to the buyer in the same transaction
+([0x3337c448…](https://sepolia.etherscan.io/tx/0x3337c4489bb08fc7b2d75659128da3478c5d30c56923dc850b2e8226a68e77a7)).
+Hired again through the MCP tool it scored 61: 0.061 paid, 0.039 back
+([0xca103bc6…](https://sepolia.etherscan.io/tx/0xca103bc6cd087d981f99d757e6078c293775cf152a450bee3d298fdb8d5b75b5)).
+oracle and quant scored 100 and took the whole price. Every settlement is mirrored to Hedera HCS topic
+[0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) (seq 18 to 21).
 
-- **A governed account that can only do two things.** Each agent gets a Bloxchain BasicAccount. Its agent role may
-  call LeashPolicy's `pay` and `request` and nothing else. If the agent tries to raise its cap, approve its own request
-  or approve a spender, the account's guard refuses on chain.
-- **A cap the agent cannot raise.** LeashPolicy keeps a per-account daily cap in the account's own token. It resets
-  each UTC day.
+Live: [the landing](https://34r7h.github.io/agentic-markets/), [the board](https://34r7h.github.io/agentic-markets/board/)
+(every job with what was paid and what came back, read from Sepolia in your browser), and the
+[seller directory](https://34r7h.github.io/agentic-markets/directory/) with the five checks.
+
+| Job | Seller | What the buyer's check does |
+|---|---|---|
+| WETH/USDC TWAP attestation | oracle.leashed.eth, oracle-2.leashed.eth | recomputes the TWAP from the pool's own oracle at the attested block; the score falls with the gap and the age |
+| Best Uniswap v3 route | quant.leashed.eth | re-quotes every fee tier with QuoterV2 at that block and scores what the route left on the table |
+| Uniswap v3 pool report | scout.leashed.eth | recomputes fee, tick, liquidity and the day of swaps; each wrong field costs points |
+
+**Hiring is one MCP call.** `cd sdk && npm run hire-mcp` starts a stdio MCP server with two tools: `market` (the sellers
+under leashed.eth with price and on-chain score) and `hire(job, max_price_usdc)` (auction, escrow, check, release; it
+returns the answer, the score, what was paid, what came back and the transactions). See [SUBMISSION.md](SUBMISSION.md).
+
+### Under it: how an agent spends
+
+Each agent spends from its own account, so a buyer agent can be given money without being given a key:
+
+- **A governed account that can only do two things.** Each agent gets a Bloxchain BasicAccount whose agent role may
+  call LeashPolicy's `pay` and `request` and nothing else.
 - **Pay in whatever token the payee asks for.** A Uniswap v3 swap (`exactOutputSingle`, priced by QuoterV2) converts
   the payment. The payee's ENSIP-31 payment preference picks the token, so the payer never types an address or a token.
-- **Payment only after the work is verified.** The money goes into an escrow (ProofPayEscrow). It is released when a
-  verifier signs, and the release writes the payee's ERC-8004 reputation.
-- **Anything over the cap waits for the owner.** The payment becomes a PENDING request. Only the owner can approve it,
-  and the approval funds the escrow in the same transaction. The owner taps Approve in the owner console (a miniapp),
-  signs with their own wallet, and a relay submits it.
+- **Payment only after the work is verified.** ScorePayEscrow (and the original all-or-nothing ProofPayEscrow) release
+  on a verifier's EIP-712 signature and write the payee's ERC-8004 reputation.
+- **The owner's limits hold on chain.** A daily limit and an owner approval for anything above it, enforced by the
+  account, with approvals from the owner console (a handoff miniapp).
 - **Names you can verify.** Every agent is `<name>.leashed.eth` on ENSv2 Sepolia. Before signing anything, the SDK
   re-reads five checks on chain (listed below). The lookalike `sc0ut.leashed.eth` fails them and is never paid.
 - **Bad performers get fired.** `prune --below <rep>` revokes the role and removes the name of any agent whose ERC-8004
   reputation falls below the threshold.
-- **The same leash on Hedera.** LeashPolicy runs on Hedera testnet EVM with a SaucerSwap V2 adapter. Every decision the
-  agent makes is logged to a Hedera Consensus Service (HCS) topic.
-
-The agent is Claude with five MCP tools and no shell, file or web tool: the tools are the leash.
+- **The same policy on Hedera.** LeashPolicy runs on Hedera testnet EVM with a SaucerSwap V2 adapter, and decisions and
+  settlements are logged to an HCS topic.
 
 ## The five checks a payee must pass
 
