@@ -47,7 +47,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 48px; }
 @keyframes beat { from { opacity: 1; box-shadow: 0 0 0 0 rgba(79, 255, 176, .55); } to { opacity: .55; box-shadow: 0 0 0 9px rgba(79, 255, 176, 0); } }
 
 /* totals: one ruled strip, not tiles */
-.totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 26px 0 0; border-top: 1px solid var(--line); }
+.totals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 26px 0 0; border-top: 1px solid var(--line); }
 .total { padding: 12px 16px 0 0; }
 .total + .total { padding-left: 16px; border-left: 1px solid var(--line); }
 .total dt { font-size: 12px; color: var(--ink-3); }
