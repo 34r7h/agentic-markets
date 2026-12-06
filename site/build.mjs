@@ -14,6 +14,7 @@ const REPO = path.resolve(HERE, '..');
 const OUT = process.argv[2] || path.join(HERE, 'index.html');
 const LIMIT = 512 * 1024;
 const RPC = process.env.SEPOLIA_RPC || 'https://rpc.sepolia.ethpandaops.io';
+const RPCS = [RPC, 'https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'];
 
 const dep = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia.json'), 'utf8'));
 const fleet = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia-fleet.json'), 'utf8'));
@@ -41,7 +42,7 @@ const fire = fs.readFileSync(path.join(REPO, 'deployments/sepolia-evolve.jsonl')
 const fired = Object.values(fleet.agents).filter((a) => a.agentId && a.prunedAt).map((a) => String(a.agentId));
 const zeroJob = jobs.find((j) => j.tx === fire.fired.lastJob.releaseTx);
 const TX = (h) => `https://sepolia.etherscan.io/tx/${h}`;
-const DATA = { rpc: RPC, escrow: esc.address, fromBlock: esc.block, names, fired, jobs, topic: keccak256(toHex('Released(bytes32,uint256,address,uint256,uint256,bytes32,uint8)')) };
+const DATA = { rpc: RPCS, escrow: esc.address, fromBlock: esc.block, names, fired, jobs, topic: keccak256(toHex('Released(bytes32,uint256,address,uint256,uint256,bytes32,uint8)')) };
 const why = Object.fromEntries(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia-scorepay.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).map((r) => [r.releaseTx.toLowerCase(), r]));
 
 const font = (pkg, file) => fs.readFileSync(path.join(HERE, 'node_modules', pkg, 'files', file)).toString('base64');
@@ -67,7 +68,7 @@ const js = (await transform(src, { minify: true, target: 'es2022', format: 'iife
 const css = (await transform(fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8').replace('/*FONTS*/', () => FONTS), { loader: 'css', minify: true })).code;
 const tpl = fill(fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8'));
 const sha = (t) => `'sha256-${crypto.createHash('sha256').update(t).digest('base64')}'`;
-const csp = ["default-src 'none'", `script-src ${sha(js)}`, `style-src ${sha(css)}`, 'font-src data:', 'img-src data:', `connect-src ${new URL(RPC).origin}`, "base-uri 'none'", "form-action 'none'"].join('; ');
+const csp = ["default-src 'none'", `script-src ${sha(js)}`, `style-src ${sha(css)}`, 'font-src data:', 'img-src data:', `connect-src ${RPCS.map((u) => new URL(u).origin).join(' ')}`, "base-uri 'none'", "form-action 'none'"].join('; ');
 const html = tpl.replace('/*CSP*/', () => csp).replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => js);
 
 const problems = [];

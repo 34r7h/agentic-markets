@@ -32,11 +32,19 @@ function row(j, fresh) {
 const body = $('#rows');
 for (const j of D.jobs) { seen.add(j.tx); body.append(row(j, false)); }
 
+// D.rpc is a list: the first answer wins, a 429 or a dead node falls through to the next
 async function rpc(method, params) {
-  const r = await fetch(D.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error.message);
-  return j.result;
+  let last;
+  for (const url of D.rpc) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+      if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message);
+      return j.result;
+    } catch (e) { last = e; }
+  }
+  throw last;
 }
 
 async function refresh() {
