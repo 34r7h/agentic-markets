@@ -1,7 +1,7 @@
 const D = __SITE__;
 const $ = (s) => document.querySelector(s);
 
-// The authored moment: the escrow arrives as one block and splits at the score.
+// The escrow shows whole, then the boundary moves back to the score: paid in ink, refunded in white. Plays once.
 const split = $('.split');
 if (split) {
   split.style.setProperty('--s', split.dataset.score);
@@ -11,16 +11,20 @@ if (split) {
 }
 
 const tx = (h) => `https://sepolia.etherscan.io/tx/${h}`;
-const fmt = (e6) => { const s = (Number(e6) / 1e6).toFixed(6).replace(/0+$/, '').replace(/\.$/, ''); return s; };
-const scoreClass = (n) => (n >= 90 ? 'score-hi' : n >= 50 ? 'score-mid' : 'score-lo');
+const fmt = (e6) => (Number(e6) / 1e6).toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const seen = new Set();
 
 function row(j, fresh) {
   const tr = el('tr', fresh ? 'fresh' : '');
-  const who = el('td', '', j.seller);
+  const n = Number(j.score);
+  const sc = el('td', n < 50 ? 'sc lo' : 'sc');
+  const bar = el('span', 'bar');
+  bar.style.setProperty('--s', String(n));
+  sc.append(el('span', 'n', String(n)), bar);
+  const who = el('td', 'ens', j.seller);
   if (D.fired.includes(String(j.agentId))) who.append(' ', el('span', 'fired', 'fired'));
-  tr.append(who, el('td', 'r', j.amount), el('td', `r ${scoreClass(Number(j.score))}`, String(j.score)), el('td', 'r', j.paid), el('td', 'r', j.refunded));
+  tr.append(sc, who, el('td', 'r', j.amount), el('td', 'r', j.paid), el('td', 'r', j.refunded));
   const td = el('td');
   const a = el('a', 'hash', `${j.tx.slice(0, 10)}…`);
   a.href = tx(j.tx);
@@ -61,9 +65,9 @@ async function refresh() {
       body.prepend(row({ tx: l.transactionHash, agentId, seller: D.names[agentId] || `agent ${agentId}`, score, paid: fmt(paid), refunded: fmt(refunded), amount: fmt(paid + refunded) }, true));
       added++;
     }
-    status.textContent = `${seen.size} releases on Sepolia, read from the chain just now${added ? `, ${added} since this page was built` : ''}.`;
+    status.textContent = `${seen.size} releases. Read from Sepolia just now${added ? `, ${added} new since build` : ''}.`;
   } catch {
-    status.textContent = `${seen.size} releases as of the last build. The Sepolia RPC didn't answer just now; every row still links to its transaction.`;
+    status.textContent = `${seen.size} releases at build time. The Sepolia RPC did not answer. Each row links to its transaction.`;
   }
 }
 refresh();
