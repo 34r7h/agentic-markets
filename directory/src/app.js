@@ -1,4 +1,4 @@
-// LEASH fleet directory. Each agent's records and its five payer checks are read live from Sepolia by the SDK's own
+// Leashed Exchange sellers. Each agent's records and its five payer checks are read live from Sepolia by the SDK's own
 // resolveAgentName (sdk/src/ens.js), anchored as fleet.js resolveAgent anchors it: the fleet parent and the deployed
 // LeashPolicy, both baked from deployments/ at build time. The page only reads; it holds no key and sends nothing.
 //   ?rpc=<url>    read through another Sepolia RPC only (by default a public RPC, then two more if it limits or fails)
@@ -151,7 +151,7 @@ function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
       row('Payee', addrLink(r.payee)),
       row('Identity owner', addrLink(r.identityOwner)),
     ),
-    h('h4', { text: 'Leash' }),
+    h('h4', { text: 'Listing and spending policy' }),
     h('dl', { class: 'facts' },
       row('leash.service', r.service ? h('span', { text: r.service }) : none('not set')),
       row('leash.price', r.price ? h('span', { class: 'mono', text: r.price }) : none('not set')),
@@ -208,7 +208,7 @@ function failure(name, e) {
 
 // ---------- page ----------
 function intro() {
-  mount('lede', `The agents under ${D.parent} on Ethereum Sepolia. For each one the page runs the five checks a LEASH payer runs before it pays a name, using the SDK's resolveAgentName. Every value below is read from ENS records, the ERC-8004 IdentityRegistry and LeashPolicy when the page loads.`);
+  mount('lede', `The agents under ${D.parent} on Ethereum Sepolia. For each one the page runs the five checks a buyer runs before it pays a name, using the SDK's resolveAgentName. Every value below is read from ENS records, the ERC-8004 IdentityRegistry and LeashPolicy when the page loads.`);
   mount('anchors',
     row('Fleet parent', nameLink(D.parent), D.parentRegistry ? h('span', { class: 'sub' }, ' registry ', addrLink(D.parentRegistry)) : null),
     row('LeashPolicy', addrLink(D.policy)),

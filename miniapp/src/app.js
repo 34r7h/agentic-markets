@@ -1,4 +1,4 @@
-// LEASH owner miniapp. Every number on the page is a live Sepolia read; nothing is simulated. Approve and cancel are
+// Leashed Exchange owner console. Every number on the page is a live Sepolia read; nothing is simulated. Approve and cancel are
 // the owner's EIP-712 signature from an injected wallet, submitted by that same wallet: the owner holds a broadcaster
 // seat on each governed account (blox/owner-broadcaster.mjs), so there is no relay, no server and no localhost.
 // The RPC is fixed at build time. Only a dev build (LEASH_DEV=1) honours ?rpc=, for an anvil fork: a link that pointed a
