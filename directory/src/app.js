@@ -255,7 +255,7 @@ function repText(rep) {
 async function hire() {
   const fleetNames = await NAMES.then((l) => l.map((x) => x.name), () => []);
   const names = [...new Set([...fleetNames, ...D.examples.filter((n) => n !== D.parent), D.seed])];
-  mount('hire-lede', `The checks decide who can be paid at all. Among the names that pass, past scores set the order. Nothing is paid from this page.`);
+  mount('hire-lede', `The checks decide who can be paid at all. Among the names that pass, the cheapest point of reputation goes first, as the auction awards it. Nothing is paid from this page.`);
   const rows = await Promise.all(names.map(async (n) => {
     try {
       const res = await checkOnce(n);
@@ -263,8 +263,11 @@ async function hire() {
       return { n, r: res.r, rep, pass: Object.values(res.r.checks).filter(Boolean).length };
     } catch (e) { return { n, err: e }; }
   }));
-  const score = (x) => (x.r?.verified ? 1e6 + (x.rep?.average || 0) * 1e3 + (x.rep?.count || 0) : (x.pass ?? -1));
-  rows.sort((a, b) => score(b) - score(a));
+  // the market's one ranking rule (sdk market.js costPerPoint): price over reputation, an unrated name counted as 50
+  const priceOf = (x) => { const v = parseFloat(String(x.r?.price || '')); return Number.isFinite(v) ? v : Infinity; };
+  const perPoint = (x) => priceOf(x) / Math.max(x.rep?.count ? x.rep.average : 50, 1);
+  rows.sort((a, b) => (b.r?.verified ? 1 : 0) - (a.r?.verified ? 1 : 0)
+    || (a.r?.verified ? perPoint(a) - perPoint(b) || priceOf(a) - priceOf(b) : (b.pass ?? -1) - (a.pass ?? -1)));
   let rank = 0;
   mount('hire', rows.map((x) => {
     if (x.err) return h('li', { class: 'hire-row fail' }, h('span', { class: 'rank', text: '–' }), h('b', { class: 'who', text: x.n }), h('span', { class: 'error', text: `unreadable through ${host(RPC)}` }));
@@ -273,7 +276,7 @@ async function hire() {
       h('span', { class: 'rank mono', text: ok ? String(++rank) : '–' }),
       h('span', { class: 'who' }, nameLink(x.n), x.r.service ? h('span', { class: 'sub', text: ` ${x.r.service}${x.r.price ? `, ${x.r.price}` : ''}` }) : null),
       h('span', { class: 'checks-n' }, mark(ok), h('span', { text: `${x.pass} of 5 checks` })),
-      h('span', { class: 'rep', text: ok ? repText(x.rep) : 'never paid' }),
+      h('span', { class: 'rep', text: ok ? `${repText(x.rep)}${Number.isFinite(perPoint(x)) ? `, ${perPoint(x).toPrecision(2)} USDC a point` : ''}` : 'never paid' }),
       h('span', { class: 'call', text: ok ? (rank === 1 ? 'Hired first' : 'Next in line') : 'Refused' }));
   }));
 }
