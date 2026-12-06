@@ -90,8 +90,9 @@ export async function runJob({ buyer = 'buyer', wants, title, params, maxPriceUs
   const s = await settle({ escrowId: p.escrowId, seller: w, job: { title, params }, log });
   await note({ type: 'delivery', jobId: job.jobId, seller: w.name, delivery: s.delivery });
   await note({ type: 'settled', jobId: job.jobId, seller: w.name, score: s.verdict.score, reasons: s.verdict.reasons, releaseTx: s.releaseTx, feedbackRecorded: s.feedbackRecorded });
+  await note({ type: 'proof', jobId: job.jobId, seller: w.name, releaseTx: s.releaseTx, resultHash: s.resultHash, result: s.result });
   log(`SETTLED ${w.name} ${s.verdict.score}/100 release ${s.releaseTx}`);
-  Object.assign(rec, { jobId: job.jobId, title, seller: w.name, agentId: w.agentId, priceE6: winner.priceE6, payTx: p.tx, escrowId: p.escrowId, score: s.verdict.score, releaseTx: s.releaseTx });
+  Object.assign(rec, { jobId: job.jobId, title, seller: w.name, agentId: w.agentId, priceE6: winner.priceE6, payTx: p.tx, escrowId: p.escrowId, score: s.verdict.score, releaseTx: s.releaseTx, resultHash: s.resultHash, result: s.result });
   fs.appendFileSync(EXCHANGE_LOG, `${JSON.stringify(rec, big)}\n`);
   return rec;
 }
