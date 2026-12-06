@@ -4,14 +4,16 @@
 // The RPC is fixed at build time. Only a dev build (LEASH_DEV=1) honours ?rpc=, for an anvil fork: a link that pointed a
 // real owner's console at another RPC could hide a request or ask for a different signature. Whatever the account's view
 // functions return, the page checks it against the call it expects and refuses to sign anything else.
-import { createPublicClient, createWalletClient, custom, http, formatUnits, parseUnits, parseAbi, getAddress, decodeEventLog, keccak256, toHex } from 'viem';
+import { createPublicClient, createWalletClient, custom, http, fallback, formatUnits, parseUnits, parseAbi, getAddress, decodeEventLog, keccak256, toHex } from 'viem';
 import { sepolia } from 'viem/chains';
 
 const D = __LEASH__;
 const q = new URLSearchParams(location.search);
 const RPC = (D.dev && q.get('rpc')) || D.rpc;
 const SCAN = 'https://sepolia.etherscan.io';
-const pub = createPublicClient({ chain: sepolia, transport: http(RPC, { batch: { wait: 16 } }) });
+const rpcT = (u) => http(u, { batch: { wait: 16 }, retryCount: 3, retryDelay: 400 });
+const pinned = RPC !== D.rpc || !D.fallback?.length;
+const pub = createPublicClient({ chain: sepolia, transport: pinned ? rpcT(RPC) : fallback([RPC, ...D.fallback].map(rpcT)) });
 const STATUS = ['NONE', 'PENDING', 'APPROVED', 'CANCELLED', 'EXPIRED'];
 const repAbi = parseAbi(['function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)']);
 const erc20 = parseAbi(['function balanceOf(address) view returns (uint256)']);
