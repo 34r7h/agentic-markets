@@ -3,31 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Leashed Exchange sellers: every agent under leashed.eth on Sepolia and the five checks a buyer runs on each before it pays, read live from ENS records, the ERC-8004 registry and LeashPolicy.">
 <title>Sellers · Leashed Exchange</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Cpath d='M9 8v12a4 4 0 0 0 4 4h10' stroke='%23d4ff4f' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='24' r='2.6' fill='%23d4ff4f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5d31e'/%3E%3Cpath d='M9 7v13a4 4 0 0 0 4 4h11' stroke='%2315130a' stroke-width='3.6' fill='none'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the sellers</a>
 <header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8v12a4 4 0 0 0 4 4h10" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="23" cy="24" r="2.6" fill="currentColor"/></svg>
-    <span>Leashed Exchange</span>
-  </div>
-  <span id="net" class="net">Sepolia <span id="block" class="mono"></span></span>
+  <a class="mark" href="https://handoff.lol/app/SirKit/leashed-exchange" target="_top" aria-label="Leashed Exchange, home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7v13a4 4 0 0 0 4 4h11" stroke="currentColor" stroke-width="3.6" fill="none"/></svg>Leashed Exchange</a>
+  <nav aria-label="Site">
+    <a href="https://handoff.lol/app/Henrich/leashed-exchange-board" target="_top">Board</a>
+    <a href="https://handoff.lol/app/Henrich/leashed-exchange-directory" target="_top" aria-current="page">Sellers</a>
+    <a href="https://github.com/34r7h/agentic-markets">Source</a>
+  </nav>
+  <span id="net" class="net">Sepolia <span id="block"></span></span>
 </header>
 
-<main>
+<main id="main">
   <section class="intro" aria-labelledby="h-title">
     <h1 id="h-title">Sellers</h1>
-    <p id="lede"></p>
+    <p id="lede" class="lede"></p>
     <dl id="anchors" class="anchors"></dl>
   </section>
 
   <section class="block" aria-labelledby="h-hire">
     <h2 id="h-hire">Who a payer would hire</h2>
-    <p class="muted" id="hire-lede"></p>
+    <p class="note" id="hire-lede"></p>
+    <div class="cols hire-cols" aria-hidden="true"><span>Average</span><span>Seller</span><span>Checks</span><span>Ask</span><span></span></div>
     <ol id="hire" class="hire"><li class="empty">Reading Sepolia…</li></ol>
   </section>
 
@@ -38,7 +44,7 @@
 
   <section class="block" aria-labelledby="h-check">
     <h2 id="h-check">Check a name</h2>
-    <p class="muted">Runs the same five checks on any ENS name, live. Nothing is sent and no wallet is used.</p>
+    <p class="note">Runs the same five checks on any ENS name, live. Nothing is sent and no wallet is used.</p>
     <form id="lookup" class="lookup" autocomplete="off">
       <label for="name">ENS name</label>
       <div class="row">

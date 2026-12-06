@@ -88,7 +88,8 @@ const nameLink = (n, cls = '') => h('a', { class: cls, href: `${ENS_APP}/${encod
 const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
 const fmt = (n, d = 1) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
 const fmt3 = (n) => fmt(n, 3);
-const tone = (s) => (s >= 90 ? 'good' : s >= 60 ? 'fair' : 'poor');
+// red is kept for the exception: a score under the owner's firing line of 50
+const tone = (s) => (s < 50 ? 'lo' : '');
 function ago(ts) {
   const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
   if (s < 60) return `${s}s ago`;
@@ -96,11 +97,9 @@ function ago(ts) {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
 }
-function meter(score) {
-  const m = h('span', { class: `meter ${tone(score)}`, role: 'img', 'aria-label': `score ${score} of 100` });
-  m.append(h('span', { class: 'fill', style: `inline-size:${Math.max(2, score)}%` }));
-  return m;
-}
+// the price as a bar on a 0-100 scale: black is the seller's share, white what went back to the buyer
+const bar = (score) => h('span', { class: 'bar', role: 'img', 'aria-label': `score ${score} of 100`, style: `--s:${Math.max(0, Math.min(100, score))}` });
+const scoreCell = (score, shown = String(score)) => h('span', { class: `sc ${tone(score)}` }, h('b', { class: 'n', text: shown }), bar(score));
 
 // ---------- chain state ----------
 const S = { head: 0n, scanned: FROM - 1n, jobs: new Map(), buyers: new Map(), times: new Map(), tokens: new Map(), names: new Map(), fresh: new Set(), byScore: new Set() };
@@ -299,7 +298,7 @@ function recheckPanel(j) {
   if (st.error) return h('div', { class: 'recheck', role: 'status' }, h('p', { class: 'rk-head error', text: `Could not finish the recheck: ${st.error}` }));
   const mark = (ok) => (ok === true ? '✓' : ok === false ? '✗' : '·');
   return h('div', { class: `recheck ${st.v.ok ? 'held' : 'broke'}`, role: 'status' },
-    st.doctored ? h('p', { class: 'rk-doctored mono', text: `Doctored copy: ${st.doctored}. Nothing on chain changed.` }) : null,
+    st.doctored ? h('p', { class: 'rk-doctored hash', text: `Doctored copy: ${st.doctored}. Nothing on chain changed.` }) : null,
     h('ol', { class: 'rk-steps' }, st.r.steps.map((x) => h('li', { class: x.ok === true ? 'ok' : x.ok === false ? 'no' : 'na' },
       h('span', { class: 'rk-mark mono', 'aria-hidden': 'true', text: mark(x.ok) }), h('span', { text: x.text })))),
     h('p', { class: 'rk-verdict' }, h('b', { class: 'mono', text: st.v.ok ? 'Holds' : 'Fails' }), ' ', st.v.text,
@@ -315,7 +314,7 @@ const buyerOf = (id) => {
   const a = S.buyers.get(id);
   if (!a) return h('span', { class: 'sub', text: 'outside the exchange' });
   const label = byAccount.get(a);
-  return label ? nameLink(`${label}.${D.parent}`, 'buyer') : h('a', { class: 'mono buyer', href: `${SCAN}/address/${a}`, ...ext, text: short(a) });
+  return label ? nameLink(`${label}.${D.parent}`, 'buyer') : h('a', { class: 'hash buyer', href: `${SCAN}/address/${a}`, ...ext, text: short(a) });
 };
 
 /** The exchange's own jobs: auctioned on the channel, or paid by a buyer under the parent name. Test escrows from
@@ -329,8 +328,13 @@ function renderTape() {
   const now = Date.now();
   for (const a of C.auctions.values()) if (a.job && !joined.has(a.job.jobId) && !a.award && (a.none || !a.job.closesAt || now < a.job.closesAt + 600_000)) rows.push({ kind: 'open', a, at: a.at });
   rows.sort((x, y) => y.at - x.at);
-  if (!rows.length) { mount('tape', h('li', { class: 'empty', text: 'No jobs yet. A job appears here in the block it is escrowed.' })); return; }
-  mount('tape', rows.map((r) => (r.kind === 'chain' ? chainRow(r.j, r.a) : openRow(r.a))));
+  // paid by the score first; the jobs the first escrow paid all-or-nothing fold away under them
+  const now2 = rows.filter((r) => r.kind === 'open' || r.j.byScore);
+  const earlier = rows.filter((r) => r.kind === 'chain' && !r.j.byScore);
+  const paint = (r) => (r.kind === 'chain' ? chainRow(r.j, r.a) : openRow(r.a));
+  mount('tape', now2.length ? now2.map(paint) : h('li', { class: 'empty', text: 'No jobs yet. A job appears here in the block it is escrowed.' }));
+  mount('earlier', earlier.map(paint));
+  $('earlier-n').textContent = earlier.length ? `(${earlier.length})` : '';
   S.fresh.clear();
 }
 
@@ -338,17 +342,18 @@ function chainRow(j, a) {
   const done = j.state === 'released';
   const winner = a?.award?.seller || (byId.get(j.agentId) ? `${byId.get(j.agentId)}.${D.parent}` : null);
   return h('li', { class: `job ${j.state}${a ? ' auctioned' : ''}${S.fresh.has(j.id) && S.painted ? ' arrived' : ''}`, 'data-escrow': j.id },
-    h('span', { class: 'when mono', title: j.at ? new Date(j.at * 1000).toISOString() : '', 'data-at': j.at ?? '', text: j.at ? ago(j.at) : `#${j.block}` }),
-    h('span', { class: 'deal' }, buyerOf(j.id), h('span', { class: 'arrow', 'aria-label': 'paid', text: '→' }), who(j.agentId),
-      winner && isFired(winner) ? h('em', { class: 'fired-tag', text: 'since fired' }) : null),
+    done ? scoreCell(j.score)
+      : h('span', { class: 'sc' }, h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
+    h('span', { class: 'deal' },
+      h('span', { class: 'pair' }, buyerOf(j.id), h('span', { class: 'arrow', 'aria-label': 'paid', text: '→' }), who(j.agentId),
+        winner && isFired(winner) ? h('em', { class: 'fired-tag', text: 'since fired' }) : null),
+      h('span', { class: 'when', title: j.at ? new Date(j.at * 1000).toISOString() : '', 'data-at': j.at ?? '', text: j.at ? ago(j.at) : `block ${j.block}` })),
     j.paid != null
-      ? h('span', { class: 'amt mono split', title: `${j.amount} ${j.symbol} escrowed` }, h('span', { text: `${fmt3(j.paid)} paid` }), h('span', { class: 'back', text: `${fmt3(j.refunded)} back` }))
-      : h('span', { class: 'amt mono', text: `${fmt(j.amount, 2)} ${j.symbol}` }),
-    h('span', { class: 'score' }, done ? [meter(j.score), h('b', { class: `n mono ${tone(j.score)}`, text: String(j.score) })]
-      : h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
+      ? h('span', { class: 'amt split', title: `${j.amount} ${j.symbol} escrowed` }, h('span', { class: 'paid', text: fmt3(j.paid) }), h('span', { class: 'back', text: fmt3(j.refunded) }))
+      : h('span', { class: 'amt', text: `${fmt(j.amount, 2)} ${j.symbol}` }),
     h('span', { class: 'proof' }, txLink(j.payTx, 'escrow tx'), j.releaseTx ? txLink(j.releaseTx, done ? 'release tx' : 'refund tx') : null, done ? hcsLink(j.releaseTx) : null,
       done && evidence(j, a) ? recheckButton(j, a) : null),
-    a ? [auctionBlock(a, winner), done && !j.byScore ? h('p', { class: 'auction bare sub', text: 'Paid in full: settled on the first escrow, which had no partial payout.' }) : null] : h('p', { class: 'auction bare sub', text: j.byScore
+    a ? auctionBlock(a, winner) : h('p', { class: 'auction bare sub', text: j.byScore
       ? (!done ? 'Paid by the score: escrowed until the checker scores the delivery.'
         : j.score >= 100 ? `Paid by the score: the checker found nothing wrong, so the seller took all ${fmt(j.amount, 3)} ${j.symbol}.`
           : `Paid by the score: the checker gave ${j.score}, so the seller took ${fmt3(j.paid)} of ${fmt(j.amount, 3)} ${j.symbol} and ${fmt3(j.refunded)} went back to the buyer in the same transaction.`)
@@ -366,10 +371,11 @@ function recheckButton(j, a) {
 function openRow(a) {
   const st = a.none ? 'No award: every bid was out' : 'Taking bids';
   return h('li', { class: `job open${a.none ? ' refused' : ''}`, 'data-job': a.job.jobId },
-    h('span', { class: 'when mono', 'data-at': a.at, text: ago(a.at) }),
-    h('span', { class: 'deal' }, a.job.buyer ? nameLink(`${a.job.buyer}.${D.parent}`, 'buyer') : null, h('span', { class: 'arrow', text: '→' }), h('span', { class: 'sub', text: a.job.wants })),
-    h('span', { class: 'amt mono sub', text: '' }),
-    h('span', { class: 'score' }, h('span', { class: `state ${a.none ? 'refunded' : 'working'}`, text: st })),
+    h('span', { class: 'sc' }, h('span', { class: `state ${a.none ? 'refused' : 'working'}`, text: st })),
+    h('span', { class: 'deal' },
+      h('span', { class: 'pair' }, a.job.buyer ? nameLink(`${a.job.buyer}.${D.parent}`, 'buyer') : null, h('span', { class: 'arrow', text: '→' }), h('span', { class: 'sub', text: a.job.wants })),
+      h('span', { class: 'when', 'data-at': a.at, text: ago(a.at) })),
+    h('span', { class: 'amt sub', text: '' }),
     h('span', { class: 'proof sub', text: 'nothing paid' }),
     auctionBlock(a, null));
 }
@@ -401,13 +407,12 @@ function renderBook(sellers) {
   rows.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0) || perPoint(a) - perPoint(b) || price(a) - price(b));
   if (!rows.length) { mount('book', h('li', { class: 'empty', text: `No sellers under ${D.parent} yet.` })); return; }
   mount('book', rows.map((s) => h('li', { class: `seller ${s.live ? 'live' : 'fired'}` },
+    s.rep?.count ? scoreCell(Math.round(s.rep.average), fmt(s.rep.average)) : h('span', { class: 'sc' }, h('span', { class: 'sub', text: 'unrated' })),
     h('span', { class: 'id' }, s.live ? nameLink(s.name, 'who') : h('s', { class: 'who', text: s.name }),
       h('span', { class: 'sub', text: s.live ? (s.service || '') : 'Fired: its name no longer resolves, and its agent can no longer be paid.' })),
-    h('span', { class: 'ask mono', text: s.live ? (s.price || '') : '' }),
-    h('span', { class: 'rep' }, s.rep?.count ? [meter(Math.round(s.rep.average)), h('b', { class: `n mono ${tone(s.rep.average)}`, text: fmt(s.rep.average) })]
-      : h('span', { class: 'sub', text: 'unrated' })),
-    h('span', { class: 'jobs mono', text: s.rep?.count ? `${s.rep.count} job${s.rep.count === 1 ? '' : 's'}` : '' }),
-    h('span', { class: `status ${s.live ? (s.verified ? 'ok' : 'warn') : 'gone'}`, text: s.live ? (s.verified ? '5/5 checks' : 'fails checks') : 'fired' }))));
+    h('span', { class: 'ask', text: s.live ? (s.price || '') : '' }),
+    h('span', { class: 'jobs', text: s.rep?.count ? `${s.rep.count} job${s.rep.count === 1 ? '' : 's'}` : '' }),
+    h('span', { class: `status ${s.live ? (s.verified ? 'ok' : 'warn') : 'gone'}`, text: s.live ? (s.verified ? '5 of 5 checks' : 'fails checks') : 'fired' }))));
 }
 
 // ---------- loop ----------
@@ -417,7 +422,6 @@ async function tick(first = false) {
     const head = await client.getBlockNumber();
     S.head = head;
     $('block').textContent = `#${head}`;
-    $('pulse').classList.remove('beat'); void $('pulse').offsetWidth; $('pulse').classList.add('beat');
     const [changed, heard, mirrored] = await Promise.all([scan(head), channel().then((x) => { C.ok = true; return x; }, () => { C.ok = false; return false; }), hcs().catch(() => false)]);
     S.read = true;
     if (changed || heard || mirrored || first) {
