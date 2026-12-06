@@ -43,8 +43,8 @@ export async function recheck({ client, delivery, seller, agentKey, pool, payBlo
   if (proof?.result != null && proof.resultHash) {
     const bound = keccak256(stringToHex(proof.result)) === String(proof.resultHash).toLowerCase();
     steps.push({ k: 'bound', ok: bound, text: bound
-      ? `The published result hashes to ${proof.resultHash.slice(0, 10)}…, the hash the escrow's release signed: this is the answer that was paid for.`
-      : `The published result does not hash to ${proof.resultHash.slice(0, 10)}…, the hash the escrow's release signed. It is not the answer that was paid for.` });
+      ? `The result hashes to ${proof.resultHash.slice(0, 10)}…, the hash the escrow's release signed: this is the answer that was paid for.`
+      : `The result does not hash to ${proof.resultHash.slice(0, 10)}…, the hash the escrow's release signed. It is not the answer that was paid for.` });
     if (!bound) return { ...zero(), unbound: true };
     let r = null;
     try { r = JSON.parse(proof.result); } catch {}
@@ -98,7 +98,12 @@ export async function recheck({ client, delivery, seller, agentKey, pool, payBlo
     low = Math.max(0, high - pen);
     steps.push({ k: 'age', ok: pen === 0, text: `Attested at block ${msg.blockNumber}, ${exact ? 'checked' : 'settled'} at block ${until}: ${exact ? '' : 'up to '}${age} block${age === 1 ? '' : 's'} old` +
       (pen === 0 ? ', inside the 10-block grace.' : `, ${exact ? '' : 'up to '}${pen} point${pen === 1 ? '' : 's'} off for staleness.`) });
-    return { steps, low, high: exact ? low : high, gapBps, truthTick, age, exact };
+    // not exact: the buyer checks only after it pays, so the escrow's own funding block is the earliest the check
+    // could have run, and the staleness at that block is the least the score can have lost
+    const since = !exact && payBlock != null && BigInt(payBlock) > msg.blockNumber ? Number(BigInt(payBlock) - msg.blockNumber) : null;
+    const top = since != null ? Math.max(0, high - stalePenalty(since)) : high;
+    if (since != null && top < high) steps.push({ k: 'paid-at', ok: null, text: `Escrowed at block ${payBlock}, ${since} blocks after the attestation: the check came after that, so at least ${high - top} point${high - top === 1 ? '' : 's'} off.` });
+    return { steps, low, high: exact ? low : top, gapBps, truthTick, age, exact };
   }
   return { steps, low, high, gapBps, truthTick, age };
 }
