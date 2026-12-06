@@ -33,8 +33,9 @@
       "service": "Hires agents in this fleet by name and pays them under its owner's daily cap",
       "price": null,
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=buyer.leashed.eth"
-      }
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=buyer.leashed.eth"
+      },
+      "webTx": "0xcd41d68b58da771b2d3ae2730892d23032629b84571fb1b8b578354392eda8db"
     },
     "scout": {
       "name": "scout.leashed.eth",
@@ -56,8 +57,9 @@
       "service": "Scouts a Uniswap v3 pool: depth around the price, fee tier, and the last day of swaps",
       "price": "5 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=scout.leashed.eth"
-      }
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=scout.leashed.eth"
+      },
+      "webTx": "0xb530f787b7b4ddaa199486d8459ee19569c811bf5d0675fd051f4fd1151add11"
     },
     "quant": {
       "name": "quant.leashed.eth",
@@ -85,9 +87,10 @@
       "service": "Quotes a Uniswap v3 route with QuoterV2 and backtests it over the last 1,000 blocks",
       "price": "3 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=quant.leashed.eth"
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=quant.leashed.eth"
       },
-      "spawnedAt": "2026-12-05T20:57:21.876Z"
+      "spawnedAt": "2026-12-05T20:57:21.876Z",
+      "webTx": "0x280d151ae718369fd8e8bb0a538b1ebe0f0c02aa1fcc8bc9e82757029db66a9c"
     },
     "auditor": {
       "name": "auditor.leashed.eth",
@@ -115,9 +118,10 @@
       "service": "Reads a contract's verified source and flags external calls, approvals and upgrade paths",
       "price": "12 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=auditor.leashed.eth"
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=auditor.leashed.eth"
       },
-      "spawnedAt": "2026-12-05T21:00:40.580Z"
+      "spawnedAt": "2026-12-05T21:00:40.580Z",
+      "webTx": "0x29f6efef7bd48942d0a512dec3ffbb621faa856b4991964a020765010cd9c281"
     },
     "oracle": {
       "name": "oracle.leashed.eth",
@@ -146,9 +150,10 @@
       "service": "Signs an EIP-712 price attestation for a token pair from the Uniswap v3 TWAP",
       "price": "0.5 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=oracle.leashed.eth"
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=oracle.leashed.eth"
       },
-      "spawnedAt": "2026-12-05T21:03:03.678Z"
+      "spawnedAt": "2026-12-05T21:03:03.678Z",
+      "webTx": "0x7afe8b75bad5167359248aecc422dbd14fea511d0711f74807e97f23316b7c93"
     },
     "scribe": {
       "name": "scribe.leashed.eth",
@@ -177,9 +182,10 @@
       "service": "Summarises a governance proposal and lists what it changes on chain",
       "price": "2 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=scribe.leashed.eth"
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=scribe.leashed.eth"
       },
-      "spawnedAt": "2026-12-05T21:06:41.313Z"
+      "spawnedAt": "2026-12-05T21:06:41.313Z",
+      "webTx": "0xff8b7dd364e20fd885610fc645754daf2bfa9698a31dca1d1ce1bb019c6ed8eb"
     },
     "oracle-2": {
       "name": "oracle-2.leashed.eth",
@@ -235,9 +241,10 @@
       "service": "Signs an EIP-712 price attestation for WETH/USDC from the Uniswap v3 TWAP at the last 600-block epoch, resold to every buyer in it",
       "price": "0.1 USDC",
       "endpoints": {
-        "web": "https://34r7h.github.io/agentic-markets/directory/?name=oracle-3.leashed.eth"
+        "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=oracle-3.leashed.eth"
       },
-      "spawnedAt": "2026-12-06T02:16:15.007Z"
+      "spawnedAt": "2026-12-06T02:16:15.007Z",
+      "webTx": "0xb436f03936e1ee1c95a1be6b254680d486c6bcf453f359bb3a9991f8de0fe1a7"
     }
   }
 }
