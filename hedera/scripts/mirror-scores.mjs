@@ -90,5 +90,18 @@ for (const j of tachi?.scorepay?.jobs || []) {
   const r = await logDecision(topicId, 'agent', msg);
   console.log(`#${r.seq} tachi ${msg.seller} ${msg.score} paid ${msg.paid} back ${msg.refunded} ${tx} hcs ${r.txId}`);
 }
+// every auction settlement that kept its preimage (sepolia-exchange.jsonl, PR #40): the exact text the checker scored,
+// (no resultHash field: it fits one chunk only without it, and the reader recomputes it), so anyone can check keccak256(result) against Released.resultHash on ProofPayEscrow without our channel or board
+const seenProof = new Set((await readDecisions(topicId)).filter((m) => m.action === 'proof').map((m) => m.tx));
+let exchange = [];
+try { exchange = fs.readFileSync(path.join(ROOT, 'deployments', 'sepolia-exchange.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+for (const j of exchange.filter((e) => e.result && e.releaseTx && !seenProof.has(e.releaseTx))) {
+  const msg = { app: 'scorepay', by: 'agent', action: 'proof', chain: 'sepolia', jobId: j.jobId, seller: j.seller, score: j.score, tx: j.releaseTx, result: j.result };
+  const size = Buffer.byteLength(JSON.stringify({ v: 1, app: 'leash', ...msg, at: new Date().toISOString() }));
+  if (size > 1024) { console.log(`proof ${j.jobId} is ${size} bytes, over one HCS chunk: not written`); continue; }
+  if (process.argv.includes('--dry')) { console.log(size, JSON.stringify(msg)); continue; }
+  const r = await logDecision(topicId, 'agent', msg);
+  console.log(`#${r.seq} proof ${msg.seller} ${msg.score} ${msg.tx} hcs ${r.txId}`);
+}
 closeClients();
 console.log(topicLink(topicId));
