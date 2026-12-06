@@ -55,7 +55,7 @@ const html0 = tpl.replace('<script>/*SCRIPT*/</script>', () => `<script type="mo
 const sha = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 const CSP = [
   "default-src 'none'", `script-src ${sha(jsClean)}`, `style-src ${sha(css)}`, 'img-src data:',
-  'connect-src https://rpc.sepolia.ethpandaops.io https://handoff.lol https://testnet.mirrornode.hedera.com',
+  'connect-src https://rpc.sepolia.ethpandaops.io https://ethereum-sepolia-rpc.publicnode.com https://sepolia.gateway.tenderly.co https://handoff.lol https://testnet.mirrornode.hedera.com',
   "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 const html = html0.replace('<meta charset="utf-8">', () => `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);

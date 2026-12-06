@@ -1,9 +1,9 @@
 // LEASH fleet directory. Each agent's records and its five payer checks are read live from Sepolia by the SDK's own
 // resolveAgentName (sdk/src/ens.js), anchored as fleet.js resolveAgent anchors it: the fleet parent and the deployed
 // LeashPolicy, both baked from deployments/ at build time. The page only reads; it holds no key and sends nothing.
-//   ?rpc=<url>    read through another Sepolia RPC
+//   ?rpc=<url>    read through another Sepolia RPC only (by default a public RPC, then two more if it limits or fails)
 //   ?name=<name>  the name the lookup form checks first
-import { createPublicClient, erc20Abi, formatUnits, http } from 'viem';
+import { createPublicClient, erc20Abi, fallback, formatUnits, http } from 'viem';
 import { sepolia } from 'viem/chains';
 import { agentRegistrationKey, listSubnames, resolveAgentName } from '../../sdk/src/ens.js';
 
@@ -15,7 +15,9 @@ const RPC = (() => {
 })();
 const SCAN = 'https://sepolia.etherscan.io';
 const ENS_APP = 'https://sepolia.app.ens.domains';
-const client = createPublicClient({ chain: sepolia, transport: http(RPC, { retryCount: 2 }) });
+const FALLBACK = ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'];
+const rpcT = (u) => http(u, { retryCount: 3, retryDelay: 400 });
+const client = createPublicClient({ chain: sepolia, transport: q.get('rpc') ? rpcT(RPC) : fallback([RPC, ...FALLBACK].map(rpcT)) });
 // The fleet is whatever the parent registry says is live now: its LabelRegistered logs, each label kept while its
 // resolver is set. Nothing else lists the names.
 const NAMES = listSubnames(client, { parent: D.parent, registry: D.parentRegistry, fromBlock: D.registryBlock });
