@@ -7,7 +7,7 @@ import path from 'node:path';
 import { getAddress, keccak256, parseAbi, parseEventLogs, parseUnits, formatUnits, stringToHex } from 'viem';
 import { REPO, SEPOLIA, chain, keyAccount, publicClient as pub, readJson, walletFor, DEPLOYMENTS } from './config.js';
 import { reputationOf } from './fleet.js';
-import { sellers, workerFor, checkerFor } from './market.js';
+import { byCostPerPoint, sellers, workerFor, checkerFor } from './market.js';
 
 export const SCOREPAY_LOG = path.join(REPO, 'deployments', 'sepolia-scorepay.jsonl');
 export const scorePay = () => getAddress(readJson(DEPLOYMENTS).contracts.ScorePayEscrow.address);
@@ -94,13 +94,13 @@ export async function settleByScore({ escrowId, seller, job, verifierKey = 'veri
 }
 
 /**
- * hire(job, checker, maxPrice): pick the seller (by label, or the best reputation then price among those offering
+ * hire(job, checker, maxPrice): pick the seller (by label, or the lowest price per reputation point among those offering
  * `wants`), refuse one priced over maxPrice, fund, take the delivery, score it with the service's own check, release.
  */
 export async function hireByScore({ seller: label, wants, job, maxPrice, buyerKey = 'requester.key', verifierKey = 'verifier.key', log = console.log }) {
   const list = (await sellers()).filter((s) => s.verified && s.price && s.agentId);
   const fit = label ? list.filter((s) => s.label === label) : list.filter((s) => new RegExp(wants, 'i').test(s.service || ''));
-  fit.sort((a, b) => (b.jobs ? b.reputation : 50) - (a.jobs ? a.reputation : 50) || a.priceValue - b.priceValue);
+  fit.sort(byCostPerPoint);
   const pick = fit[0];
   if (!pick) throw new Error(`no verified seller ${label || `offering "${wants}"`}`);
   if (maxPrice != null && pick.priceValue > maxPrice) throw new Error(`${pick.name} asks ${pick.price}, over the max ${maxPrice}`);

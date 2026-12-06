@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getAddress, keccak256, recoverTypedDataAddress, stringToHex } from 'viem';
 import { REPO, chain, keyAccount, publicClient as pub } from './config.js';
-import { sellers } from './market.js';
+import { costPerPoint, sellers } from './market.js';
 import { fundJob, settleByScore } from './scorepay.js';
 import { fleetState } from './fleet.js';
 
@@ -59,8 +59,7 @@ export async function judge(job, bids, market) {
     const key = Object.values(fleet).find((a) => a.name === b.seller)?.agentKey;
     if (!key || getAddress(signer) !== getAddress(key)) { out(`signed by ${signer}, not ${b.seller}'s agent key`); continue; }
     if (b.priceE6 > job.maxPriceE6) { out(`price ${b.priceE6 / 1e6} over the max ${job.maxPriceE6 / 1e6}`); continue; }
-    const rep = s.jobs ? s.reputation : 50;
-    rows.push({ seller: b.seller, priceE6: b.priceE6, reputation: s.jobs ? s.reputation : null, jobs: s.jobs, costPerPoint: b.priceE6 / 1e6 / Math.max(rep, 1) });
+    rows.push({ seller: b.seller, priceE6: b.priceE6, reputation: s.jobs ? s.reputation : null, jobs: s.jobs, costPerPoint: costPerPoint(b.priceE6 / 1e6, s) });
   }
   const ok = rows.filter((r) => !r.out).sort((a, b) => a.costPerPoint - b.costPerPoint || a.priceE6 - b.priceE6);
   return { winner: ok[0] || null, table: rows };
