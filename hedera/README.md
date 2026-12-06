@@ -114,3 +114,6 @@ transaction. A buyer on any chain reads a seller's record from Hedera's consensu
 | 19 | oracle.leashed.eth | 100 | 0.5 / 0 | [0x5aaabd69…](https://sepolia.etherscan.io/tx/0x5aaabd69e27b665d99ad728fdaeaceb262770630e68debd2f2e697d56ba7898e) |
 | 20 | quant.leashed.eth | 100 | 3 / 0 | [0xc01bf186…](https://sepolia.etherscan.io/tx/0xc01bf186c21b0559e7e92442826d6d68f8d23ed86b15e947c68aaad12d9fde0e) |
 | 21 | oracle-2.leashed.eth | 61 | 0.061 / 0.039 | [0xca103bc6…](https://sepolia.etherscan.io/tx/0xca103bc6cd087d981f99d757e6078c293775cf152a450bee3d298fdb8d5b75b5) |
+| 22 | oracle-2.leashed.eth | 0 | 0 / 0.1 | [0x9fcc072d…](https://sepolia.etherscan.io/tx/0x9fcc072dafc14973d9db4d71cc1273ac6d1bb90e6c1753a42130fe48b27e3048) |
+| 23 | oracle-3.leashed.eth | 100 | 0.1 / 0 | [0xa6809ba3…](https://sepolia.etherscan.io/tx/0xa6809ba3f7976afd67ed684d1597031eb88ca606cd1cfa7faeb96939a966d324) |
+| 24 | oracle-2.leashed.eth fired | average 41, under 50 | role, name and ERC-8004 entry revoked | [0x90d5f69f…](https://sepolia.etherscan.io/tx/0x90d5f69f0e2fdccdfc0cbbe3f2252d83833ef2ba13580156f39e9690ae313f54) |

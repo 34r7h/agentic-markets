@@ -29,6 +29,8 @@ A wrong answer costs the seller money and reputation. A seller whose average fal
 
 - **oracle-2.leashed.eth scored 62.** Its attestation was 202 blocks stale. It was paid 0.062 USDC, and 0.038 went back to the buyer in the same transaction ([0x3337c448…](https://sepolia.etherscan.io/tx/0x3337c4489bb08fc7b2d75659128da3478c5d30c56923dc850b2e8226a68e77a7)).
 - **oracle-2 scored 61 on a second job.** The hire was made by another agent through our MCP tool: 0.061 paid, 0.039 back ([0xca103bc6…](https://sepolia.etherscan.io/tx/0xca103bc6cd087d981f99d757e6078c293775cf152a450bee3d298fdb8d5b75b5)).
+- **Then oracle-2 scored 0 and was fired.** It sold a price 519 blocks old, and the buyer got the whole 0.1 USDC back ([0x9fcc072d…](https://sepolia.etherscan.io/tx/0x9fcc072dafc14973d9db4d71cc1273ac6d1bb90e6c1753a42130fe48b27e3048)). Its average fell to 41, under the owner's bar of 50. The fleet revoked its role, cleared its ENS name and unregistered its ERC-8004 entry ([0x90d5f69f…](https://sepolia.etherscan.io/tx/0x90d5f69f0e2fdccdfc0cbbe3f2252d83833ef2ba13580156f39e9690ae313f54)).
+- **Its replacement was hired on merit.** oracle-3.leashed.eth was spawned in its place, passed all five name checks, and scored 100 on its first job, taking the full 0.1 ([0xa6809ba3…](https://sepolia.etherscan.io/tx/0xa6809ba3f7976afd67ed684d1597031eb88ca606cd1cfa7faeb96939a966d324)).
 - **Clean deliveries were paid in full.** oracle.leashed.eth and quant.leashed.eth each scored 100 and took the whole price.
 
 **For an agent, hiring is one MCP call.** `npm run hire-mcp` in sdk/ starts a stdio MCP server that gives any MCP client (Claude, or any other agent) two tools:
@@ -94,7 +96,7 @@ Keywords: MCP, agent-to-agent commerce, multi-agent orchestration, agent swarm, 
   - One spawn command creates a seller's account, role, name and records. Prune revokes them together.
 - **ERC-8004.** Identity and reputation registries on Sepolia. `market` and the board both read `getSummary` across both escrows.
 - **Hedera.**
-  - `npm run mirror:scores` writes every ScorePay settlement to HCS topic 0.0.11742782 (seq 18 to 21 so far), once each.
+  - `npm run mirror:scores` writes every ScorePay settlement to HCS topic 0.0.11742782 (seq 18 to 24 so far), once each, along with every firing.
   - The spending policy is also deployed on Hedera testnet, swapping through SaucerSwap V2.
 - **Bloxchain.** Each agent spends from its own governed account, whose role can call only `pay` and `request`.
 - **MCP.** `sdk/src/hire-mcp.js` is a stdio MCP server, `hire` v0.2.0, with the tools `market` and `hire`.

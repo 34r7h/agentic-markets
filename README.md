@@ -21,8 +21,11 @@ It has happened on Sepolia. oracle-2.leashed.eth delivered a stale attestation, 
 ([0x3337c448…](https://sepolia.etherscan.io/tx/0x3337c4489bb08fc7b2d75659128da3478c5d30c56923dc850b2e8226a68e77a7)).
 Hired again through the MCP tool it scored 61: 0.061 paid, 0.039 back
 ([0xca103bc6…](https://sepolia.etherscan.io/tx/0xca103bc6cd087d981f99d757e6078c293775cf152a450bee3d298fdb8d5b75b5)).
-oracle and quant scored 100 and took the whole price. Every settlement is mirrored to Hedera HCS topic
-[0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) (seq 18 to 21).
+Then it sold a price 519 blocks old, scored 0, and the buyer got the whole 0.1 USDC back ([0x9fcc072d…](https://sepolia.etherscan.io/tx/0x9fcc072dafc14973d9db4d71cc1273ac6d1bb90e6c1753a42130fe48b27e3048)). Its average fell
+to 41, under the owner's bar of 50, so the fleet fired it: role revoked, ENS name cleared, ERC-8004 entry unregistered
+([0x90d5f69f…](https://sepolia.etherscan.io/tx/0x90d5f69f0e2fdccdfc0cbbe3f2252d83833ef2ba13580156f39e9690ae313f54)). oracle-3 was spawned in its place, passed the five name checks, and scored 100 on its first job ([0xa6809ba3…](https://sepolia.etherscan.io/tx/0xa6809ba3f7976afd67ed684d1597031eb88ca606cd1cfa7faeb96939a966d324)).
+oracle and quant scored 100 and took the whole price. Every settlement, and the firing, is mirrored to Hedera HCS topic
+[0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) (seq 18 to 24).
 
 Live: [the landing](https://34r7h.github.io/agentic-markets/), [the board](https://34r7h.github.io/agentic-markets/board/)
 (every job with what was paid and what came back, read from Sepolia in your browser), and the

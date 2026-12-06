@@ -42,7 +42,7 @@ for (const l of fresh) {
   const { agentId, payee, paid, refunded, score, escrowId } = l.args;
   const total = paid + refunded;
   const msg = {
-    app: 'scorepay', by: 'agent', action: 'settle', decision: score >= 100 ? 'paid' : 'partial',
+    app: 'scorepay', by: 'agent', action: 'settle', decision: score >= 100 ? 'paid' : score === 0 ? 'refunded' : 'partial',
     chain: 'sepolia', escrow: escrowId, agentId: agentId.toString(), seller: names[agentId.toString()] || payee,
     score: Number(score), price: formatUnits(total, 6), paid: formatUnits(paid, 6), refunded: formatUnits(refunded, 6), token: 'USDC',
     reason: `checker scored ${score}/100: seller took ${formatUnits(paid, 6)} of ${formatUnits(total, 6)} USDC, ${formatUnits(refunded, 6)} back to the buyer`,
@@ -51,6 +51,26 @@ for (const l of fresh) {
   if (process.argv.includes('--dry')) { console.log(JSON.stringify(msg)); continue; }
   const r = await logDecision(topicId, 'agent', msg);
   console.log(`#${r.seq} ${msg.seller} ${msg.score} paid ${msg.paid} back ${msg.refunded} ${msg.tx} hcs ${r.txId}`);
+}
+// every firing the fleet made (sepolia-evolve.jsonl): the seller whose average fell under the bar, the three revocations,
+// and the agent spawned in its place, so a seller's whole record, scores and dismissal, reads from one HCS topic
+const fires = [];
+try {
+  for (const line of fs.readFileSync(path.join(ROOT, 'deployments', 'sepolia-evolve.jsonl'), 'utf8').split('\n').filter(Boolean)) {
+    const e = JSON.parse(line); const f = e.fired; if (!f?.unregisterTx) continue;
+    fires.push({
+      app: 'scorepay', by: 'agent', action: 'fire', decision: 'fired', chain: 'sepolia', agentId: f.agentId, seller: f.name,
+      jobs: f.jobs, average: f.average, below: e.below,
+      reason: `average ${f.average} over ${f.jobs} jobs fell under ${e.below}: role revoked, ENS name cleared, ERC-8004 entry unregistered`,
+      roleRevokedTx: f.roleRevokedTx, clearTx: f.clearTx, tx: f.unregisterTx,
+      replacement: e.replacement ? { seller: e.replacement.name, agentId: e.replacement.agentId, registerTx: e.replacement.registerTx } : undefined,
+    });
+  }
+} catch (err) { if (err.code !== 'ENOENT') throw err; }
+for (const msg of fires.filter((m) => !seen.has(m.tx))) {
+  if (process.argv.includes('--dry')) { console.log(JSON.stringify(msg)); continue; }
+  const r = await logDecision(topicId, 'agent', msg);
+  console.log(`#${r.seq} fired ${msg.seller} average ${msg.average} ${msg.tx} hcs ${r.txId}`);
 }
 closeClients();
 console.log(topicLink(topicId));
