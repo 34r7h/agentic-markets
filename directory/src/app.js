@@ -60,7 +60,7 @@ const CHECKS = [
   { key: 'ensip25', label: 'ENSIP-25 attestation', says: 'The name\'s agent-registration record for that agent is "1".', match: /ENSIP-25/ },
   { key: 'registrationFile', label: 'Registration file', says: "The agent's ERC-8004 registration file lists this name as its ENS service.", match: /registration file|registry read/ },
   { key: 'payee', label: 'Payee', says: "The name's address is the agent's payee: its agentWallet, else the identity's owner.", match: /name's address 0x|no ETH address/ },
-  { key: 'consent', label: 'Owner consent', says: "leash.policy is the deployed LeashPolicy, leash.cap equals its on-chain dailyCap, and leash.consent is signed by the account's owner.", match: /leash\.|LeashPolicy|Bloxchain/ },
+  { key: 'consent', label: 'Owner consent', says: "leash.consent is signed by the account's owner, and the listing's policy records match the deployed LeashPolicy on chain.", match: /leash\.|LeashPolicy|Bloxchain/ },
 ];
 // consent is matched first, so "the name's address is not a Bloxchain account" lands under consent, not payee
 const MATCH_ORDER = [CHECKS[4], ...CHECKS.slice(0, 4)];
@@ -107,13 +107,12 @@ async function check(name) {
   }
   const text = (key) => client.getEnsText({ name: r.name, key }).catch(() => null);
   const ensip25Key = r.agentId !== null ? agentRegistrationKey(D.chainId, D.registry, r.agentId) : null;
-  const [ensip25, consent, rawCap, tok] = await Promise.all([
+  const [ensip25, consent, tok] = await Promise.all([
     ensip25Key ? text(ensip25Key) : null,
     r.name && !r.problems.some((p) => p.startsWith('unresolvable')) ? text('leash.consent') : null,
-    r.name && !r.problems.some((p) => p.startsWith('unresolvable')) ? text('leash.cap') : null,
     r.leash.token ? token(r.leash.token) : null,
   ]);
-  return { r, ensip25Key, ensip25, consent, rawCap, tok };
+  return { r, ensip25Key, ensip25, consent, tok };
 }
 
 // ---------- rendering ----------
@@ -127,7 +126,7 @@ function row(label, ...value) {
   return [h('dt', { text: label }), h('dd', {}, ...value)];
 }
 
-function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
+function records({ r, ensip25Key, ensip25, consent, tok }) {
   const ensService = (Array.isArray(r.registration?.services) ? r.registration.services : [])
     .filter((s) => String(s?.name).toUpperCase() === 'ENS').map((s) => String(s.endpoint));
   const capsDiffer = r.leash.cap !== null && r.leash.capOnChain !== null && r.leash.cap !== r.leash.capOnChain;
@@ -157,10 +156,8 @@ function records({ r, ensip25Key, ensip25, consent, rawCap, tok }) {
       row('leash.price', r.price ? h('span', { class: 'mono', text: r.price }) : none('not set')),
       row('leash.policy', r.leash.policy ? addrLink(r.leash.policy) : none('not set')),
       row('leash.token', r.leash.token ? h('span', {}, addrLink(r.leash.token), tok ? h('span', { class: 'sub', text: ` ${tok.symbol}` }) : null) : none('not set')),
-      row('leash.cap', r.leash.cap !== null ? amount(r.leash.cap, tok) : rawCap ? h('span', { class: 'mono', text: JSON.stringify(rawCap) }) : none('not set')),
-      row('LeashPolicy.dailyCap', r.leash.capOnChain !== null ? amount(r.leash.capOnChain, tok) : none('not read'),
-        capsDiffer ? h('span', { class: 'diff', text: ' differs from leash.cap' }) : null),
-      row('leash.consent', consent ? h('span', { class: 'mono key', text: consent }) : none('not set')),
+      row('leash.consent', consent ? h('span', { class: 'mono key', text: consent }) : none('not set'),
+        capsDiffer ? h('span', { class: 'diff', text: ' policy records differ from the chain' }) : null),
       row('Account owner', addrLink(r.leash.owner)),
     ),
   );
