@@ -4,10 +4,17 @@
 // The auction behind each escrow (the job, every bid, why each loser was out) comes from the public handoff channel
 // leashed-exchange, joined to the chain by escrow id; the money and the score always come from the chain.
 // The page reads only; it holds no key and sends nothing.
-//   ?rpc=<url>   read through another Sepolia RPC only (by default a public RPC, then two more if it limits or fails)
+// Every settled job with a published answer carries a Recheck: it re-runs the buyer's check in this browser (recheck.js)
+// and says whether the score the escrow wrote is the score the public data supports.
+//   ?rpc=<url>        read through another Sepolia RPC only (by default a public RPC, then two more if it limits or fails)
+//   ?recheck=all      recheck every row on load
+//   ?tamper=<what>    recheck a doctored copy, to watch it get caught: answer (edit the signed price), seller (claim
+//                     another seller's name), score (pretend the escrow wrote 39 points less), proof (edit one character
+//                     of the published result). Nothing on chain or on the channel changes; the row says it is doctored.
 import { createPublicClient, fallback, formatUnits, getAddress, http, parseAbiItem, zeroAddress } from 'viem';
 import { sepolia } from 'viem/chains';
 import { labelRegisteredEvent, resolveAgentName } from '../../sdk/src/ens.js';
+import { recheck, verdict } from './recheck.js';
 
 const D = __BOARD__;
 const q = new URLSearchParams(location.search);
@@ -69,7 +76,7 @@ async function hcs() {
       let d; try { d = JSON.parse(atob(m.message)); } catch { continue; }
       if (d?.app !== 'scorepay' || !d.tx) continue;
       const k = String(d.tx).toLowerCase();
-      if (!H.has(k)) { H.set(k, { seq: m.sequence_number, ts: m.consensus_timestamp }); added = true; }
+      if (!H.has(k)) { H.set(k, { seq: m.sequence_number, ts: m.consensus_timestamp, result: typeof d.result === 'string' ? d.result : null }); added = true; }
     }
     url = j.links?.next ? `${MIRROR}${j.links.next}` : null;
   }
@@ -149,14 +156,14 @@ async function scan(head) {
   for (const l of released) {
     const j = S.jobs.get(l.args.escrowId);
     if (!j) continue;
-    Object.assign(j, { state: 'released', score: Number(l.args.score), releaseTx: l.transactionHash, settledAt: await stamp(l.blockNumber) });
+    Object.assign(j, { state: 'released', score: Number(l.args.score), resultHash: l.args.resultHash, releaseTx: l.transactionHash, releaseBlock: l.blockNumber, settledAt: await stamp(l.blockNumber) });
     S.fresh.add(l.args.escrowId);
   }
   for (const l of released2) {
     const j = S.jobs.get(l.args.escrowId);
     if (!j) continue;
     const t = await token(j.token);
-    Object.assign(j, { state: 'released', score: Number(l.args.score), paid: Number(formatUnits(l.args.paid, t.decimals)), refunded: Number(formatUnits(l.args.refunded, t.decimals)), releaseTx: l.transactionHash, settledAt: await stamp(l.blockNumber) });
+    Object.assign(j, { state: 'released', score: Number(l.args.score), paid: Number(formatUnits(l.args.paid, t.decimals)), refunded: Number(formatUnits(l.args.refunded, t.decimals)), resultHash: l.args.resultHash, releaseTx: l.transactionHash, releaseBlock: l.blockNumber, settledAt: await stamp(l.blockNumber) });
     S.fresh.add(l.args.escrowId);
   }
   for (const l of refunded) {
@@ -211,6 +218,7 @@ async function channel() {
     else if (x.type === 'award') { a.award = x; if (x.escrowId) C.byEscrow.set(x.escrowId.toLowerCase(), x.jobId); }
     else if (x.type === 'delivery') a.delivery = x;
     else if (x.type === 'settled') a.settled = x;
+    else if (x.type === 'proof') a.proof = x;
     else if (x.type === 'no-award') a.none = x;
     C.auctions.set(x.jobId, a);
   }
@@ -248,6 +256,53 @@ function auctionBlock(a, winnerName) {
       h('a', { class: 'carrier', href: `${HANDOFF}/agent/${encodeURIComponent(a.carrier || '')}`, ...ext, text: `#${CHANNEL} · ${a.carrier || 'handoff'}`, title: `The auction as published on the handoff channel ${CHANNEL}` })),
     bidsOf(a, winnerName),
     reasons ? h('p', { class: 'reasons' }, h('span', { class: 'sub', text: 'Checker: ' }), reasons.join('; ')) : null);
+}
+
+// ---------- the recheck ----------
+// escrowId -> { running } | { r, v, doctored } | { error }
+const R = new Map();
+const TAMPER = ['answer', 'seller', 'score', 'proof'].includes(q.get('tamper')) ? q.get('tamper') : null;
+const DOCTORED = { answer: 'the signed price edited by 1%', seller: 'the answer claimed for another seller', score: 'the escrow\'s score lowered by 39', proof: 'one character of the result edited' };
+/** What the recheck needs for a row: the answer (bound proof first, else the channel's delivery) and who sold it. */
+function evidence(j, a) {
+  const seller = a?.award?.seller || a?.delivery?.seller || (byId.get(j.agentId) ? `${byId.get(j.agentId)}.${D.parent}` : null);
+  const result = a?.proof?.result ?? H.get((j.releaseTx || '').toLowerCase())?.result ?? null;
+  const delivery = a?.delivery?.delivery ?? null;
+  return (result || delivery) && seller ? { seller, result, delivery } : null;
+}
+async function runRecheck(j, a) {
+  const e = evidence(j, a);
+  if (!e || R.get(j.id)?.running) return;
+  R.set(j.id, { running: true }); renderTape();
+  try {
+    let { seller, result, delivery } = e;
+    let claimed = j.score;
+    if (TAMPER === 'answer' && delivery) { delivery = structuredClone(delivery); delivery.message.usdcPerWethE6 = String(BigInt(delivery.message.usdcPerWethE6) * 101n / 100n); }
+    if (TAMPER === 'answer' && result) result = result.replace(/("usdcPerWethE6":")(\d)/, (_, k, d) => `${k}${(Number(d) + 1) % 10}`);
+    if (TAMPER === 'seller') seller = Object.keys(D.agentKeys).find((n) => n !== seller && !n.startsWith('buyer.')) || seller;
+    if (TAMPER === 'score') claimed = Math.max(0, j.score - 39);
+    if (TAMPER === 'proof' && result) result = result.replace(/[0-9a-f](?=[0-9a-f]*")/, (c) => (c === '0' ? '1' : '0'));
+    const r = await recheck({ client, delivery, seller, agentKey: D.agentKeys[seller], pool: D.pool, payBlock: j.block, releaseBlock: j.releaseBlock,
+      proof: result != null ? { result, resultHash: j.resultHash } : null });
+    const doctored = !TAMPER || (TAMPER === 'proof' && !result) ? null : TAMPER === 'answer' && result ? 'one digit of the attested price edited' : DOCTORED[TAMPER];
+    R.set(j.id, { r, v: verdict(claimed, r), claimed, doctored });
+  } catch (err) {
+    R.set(j.id, { error: err.shortMessage || err.message });
+  }
+  renderTape();
+}
+function recheckPanel(j) {
+  const st = R.get(j.id);
+  if (!st) return null;
+  if (st.running) return h('div', { class: 'recheck running', role: 'status' }, h('p', { class: 'rk-head', text: 'Rechecking: recovering the signer, re-reading the pool at the attested block…' }));
+  if (st.error) return h('div', { class: 'recheck', role: 'status' }, h('p', { class: 'rk-head error', text: `Could not finish the recheck: ${st.error}` }));
+  const mark = (ok) => (ok === true ? '✓' : ok === false ? '✗' : '·');
+  return h('div', { class: `recheck ${st.v.ok ? 'held' : 'broke'}`, role: 'status' },
+    st.doctored ? h('p', { class: 'rk-doctored mono', text: `Doctored copy: ${st.doctored}. Nothing on chain changed.` }) : null,
+    h('ol', { class: 'rk-steps' }, st.r.steps.map((x) => h('li', { class: x.ok === true ? 'ok' : x.ok === false ? 'no' : 'na' },
+      h('span', { class: 'rk-mark mono', 'aria-hidden': 'true', text: mark(x.ok) }), h('span', { text: x.text })))),
+    h('p', { class: 'rk-verdict' }, h('b', { class: 'mono', text: st.v.ok ? 'Holds' : 'Fails' }), ' ', st.v.text,
+      st.r.exact || st.r.low === st.r.high ? '' : ' A range, because this job predates proofs bound to the payment.'));
 }
 
 // ---------- render ----------
@@ -290,12 +345,21 @@ function chainRow(j, a) {
       : h('span', { class: 'amt mono', text: `${fmt(j.amount, 2)} ${j.symbol}` }),
     h('span', { class: 'score' }, done ? [meter(j.score), h('b', { class: `n mono ${tone(j.score)}`, text: String(j.score) })]
       : h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
-    h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null, done ? hcsLink(j.releaseTx) : null),
-    a ? auctionBlock(a, winner) : h('p', { class: 'auction bare sub', text: j.byScore
+    h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null, done ? hcsLink(j.releaseTx) : null,
+      done && evidence(j, a) ? recheckButton(j, a) : null),
+    a ? [auctionBlock(a, winner), done && !j.byScore ? h('p', { class: 'auction bare sub', text: 'Paid in full, before the auction moved to ScorePayEscrow.' }) : null] : h('p', { class: 'auction bare sub', text: j.byScore
       ? (!done ? 'Paid by the score: escrowed until the checker scores the delivery.'
         : j.score >= 100 ? `Paid by the score: the checker found nothing wrong, so the seller took all ${fmt(j.amount, 3)} ${j.symbol}.`
           : `Paid by the score: the checker gave ${j.score}, so the seller took ${fmt3(j.paid)} of ${fmt(j.amount, 3)} ${j.symbol} and ${fmt3(j.refunded)} went back to the buyer in the same transaction.`)
-      : 'Paid directly, not auctioned on the channel.' }));
+      : 'Paid directly, not auctioned on the channel.' }),
+    recheckPanel(j));
+}
+function recheckButton(j, a) {
+  const st = R.get(j.id);
+  const b = h('button', { type: 'button', class: `rk-btn${st?.v ? (st.v.ok ? ' held' : ' broke') : ''}`, 'aria-busy': st?.running ? 'true' : null,
+    title: 'Re-run the buyer\'s check here, from the published answer and Sepolia', text: st?.running ? 'Rechecking' : st?.v ? (st.v.ok ? 'Holds' : 'Fails') : 'Recheck' });
+  b.addEventListener('click', () => runRecheck(j, a));
+  return b;
 }
 
 function openRow(a) {
@@ -373,6 +437,7 @@ function foot() {
 foot();
 renderTotals(null);
 await tick(true);
+if (q.get('recheck') === 'all') for (const j of ours()) if (j.state === 'released' && evidence(j, auctionOf(j.id))) runRecheck(j, auctionOf(j.id));
 roster().then((s) => { sellers = s; renderBook(s); renderTotals(s); renderTape(); }, (e) => mount('book', h('li', { class: 'empty error', text: `Could not read ${D.parent}: ${e.shortMessage || e.message}` })));
 setInterval(() => tick(false), POLL_MS);
 setInterval(() => { for (const el of document.querySelectorAll('.job .when[data-at]')) { const t = Number(el.dataset.at); if (t) el.textContent = ago(t); } }, 15_000);

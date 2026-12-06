@@ -20,11 +20,15 @@ const fleet = fleetState();
 const { policy } = deployments();
 if (!fleet.parent?.registry || !fleet.parent?.registry_tx) throw new Error('no parent registry / registry_tx in deployments/sepolia-fleet.json');
 const registryBlock = (await pub.getTransactionReceipt({ hash: fleet.parent.registry_tx })).blockNumber;
-const agents = {}; const accounts = {};
+const agents = {}; const accounts = {}; const agentKeys = {};
 for (const [label, a] of Object.entries(fleet.agents || {})) {
   if (a.agentId) agents[String(a.agentId)] = label;
   if (a.account) accounts[a.account] = label;
+  // the public address of the key each name was spawned with: the recheck needs it to recover a delivery's signer
+  if (a.agentKey && a.name) agentKeys[a.name] = a.agentKey;
 }
+const pool = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia.json'), 'utf8')).swap?.poolAddress;
+if (!pool) throw new Error('no swap.poolAddress in deployments/sepolia.json');
 
 const sp = JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'sepolia.json'), 'utf8')).contracts?.ScorePayEscrow;
 if (!sp?.address) throw new Error('no ScorePayEscrow in deployments/sepolia.json');
@@ -33,7 +37,7 @@ const DATA = {
   scorePay: sp.address, scorePayBlock: String(sp.block),
   hcsTopic: JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'hedera.json'), 'utf8')).hcs.topicId,
   parent: fleet.parent.name, parentRegistry: fleet.parent.registry, registryBlock: registryBlock.toString(),
-  fromBlock: registryBlock.toString(), agents, accounts,
+  fromBlock: registryBlock.toString(), agents, accounts, agentKeys, pool,
   directory: DIRECTORY_URL, repo: 'https://github.com/34r7h/agentic-markets', builtAt: new Date().toISOString(),
 };
 

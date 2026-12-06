@@ -61,7 +61,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 48px; }
 .tape, .book { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
 .job, .seller { display: grid; align-items: center; gap: 6px 18px; padding: 13px 16px; font-size: 14px; }
 .job + .job, .seller + .seller { border-top: 1px solid var(--line); }
-.job { grid-template-columns: 8ch minmax(0, 1.6fr) 10ch minmax(140px, 1fr) max-content; }
+.job { grid-template-columns: 8ch minmax(0, 1.6fr) max-content minmax(140px, 1fr) max-content; }
 .when { color: var(--ink-3); font-size: 12.5px; }
 .deal { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
 .deal .arrow { color: var(--ink-3); }
@@ -113,6 +113,30 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 48px; }
 .job.arrived { animation: land 1.8s cubic-bezier(.16, 1, .3, 1); }
 @keyframes land { from { background: rgba(212, 255, 79, .12); clip-path: inset(0 100% 0 0); } 30% { clip-path: inset(0 0 0 0); } to { background: transparent; } }
 
+/* the recheck: the buyer's check re-run in this browser, from public data */
+.rk-btn { padding: 2px 9px; border: 1px solid var(--line-2); border-radius: 5px; background: transparent; color: var(--ink-2); font: 600 12px/1.5 var(--mono); cursor: pointer; }
+.rk-btn:hover { border-color: var(--acc); color: var(--acc); }
+.rk-btn[aria-busy="true"] { color: var(--warn); border-color: rgba(255, 201, 79, .5); cursor: progress; }
+.rk-btn.held { color: var(--ok); border-color: rgba(79, 255, 176, .45); }
+.rk-btn.broke { color: var(--bad); border-color: rgba(255, 95, 109, .55); }
+.recheck { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 4px; padding: 10px 0 2px 12px; border-left: 2px solid var(--line-2); font-size: 13px; }
+.recheck.held { border-left-color: var(--ok); }
+.recheck.broke { border-left-color: var(--bad); }
+.recheck.running .rk-head { color: var(--warn); }
+.rk-head.error { color: var(--bad); }
+.rk-doctored { color: var(--warn); font-size: 12px; }
+.rk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; color: var(--ink-2); }
+.rk-steps li { display: grid; grid-template-columns: 1.4ch minmax(0, 1fr); gap: 10px; align-items: baseline; max-width: 92ch; }
+.rk-mark { font-weight: 700; text-align: center; }
+.rk-steps .ok .rk-mark { color: var(--ok); }
+.rk-steps .no { color: var(--ink); }
+.rk-steps .no .rk-mark { color: var(--bad); }
+.rk-steps .na .rk-mark { color: var(--ink-3); }
+.rk-verdict { color: var(--ink); }
+.rk-verdict b { margin-right: 4px; letter-spacing: .02em; }
+.recheck.held .rk-verdict b { color: var(--ok); }
+.recheck.broke .rk-verdict b { color: var(--bad); }
+
 .seller { grid-template-columns: minmax(0, 1.8fr) 9ch minmax(120px, 1fr) 7ch 11ch; }
 .seller .id { display: grid; gap: 2px; min-width: 0; }
 .seller .sub { color: var(--ink-3); }
@@ -148,3 +172,4 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 48px; }
 /* paid by the score: what the seller took, and what came back to the buyer */
 .amt.split { display: flex; flex-direction: column; gap: .1rem; line-height: 1.2; }
 .amt.split .back { color: var(--ok, #3fb37f); font-size: .86em; }
+.amt.split span, .amt { white-space: nowrap; }
