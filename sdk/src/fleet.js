@@ -10,13 +10,13 @@
 // Every step reads the chain first, so a rerun finishes a half-done spawn and never mints twice.
 import fs from 'node:fs';
 import path from 'node:path';
-import { erc20Abi, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
+import { erc20Abi, formatUnits, getAddress, labelhash, parseAbi, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
 import {
   BLOX_DIR, DEPLOYMENTS, FLEET_FILE, REPO, SEPOLIA, chain, ensureKey, keyAccount, publicClient as pub, readJson, send, until,
-  walletFor, writeJson,
+  DIRECTORY_URL, walletFor, writeJson,
 } from './config.js';
 import {
-  clearCalls, consentTypedData, identityAbi, leashRecords, permissionedResolverAbi, recordCalls, registrationFile,
+  clearCalls, consentTypedData, identityAbi, leashRecords, listSubnames, permissionedResolverAbi, recordCalls, registrationFile,
   resolveAgentName,
 } from './ens.js';
 
@@ -75,12 +75,14 @@ async function bloxModule() {
  * Spawns (or finishes spawning) `label`. `cap` is in whole units of `token` (e.g. '0.002' WETH). `account` skips the
  * blox step and uses an existing BasicAccount. Returns the fleet entry and the five payer checks read back.
  */
-export async function spawn({ label, cap, token = 'USDC', description, account, agentKeyFile, log = console.log }) {
+export async function spawn({ label, cap, token = 'USDC', description, service, price, endpoints, account, agentKeyFile, log = console.log }) {
   const fleet = fleetState();
   const parent = fleet.parent;
   if (!parent?.registry || !parent?.resolver) throw new Error('no parent name yet: run scripts/ens-parent.mjs');
   const name = `${label}.${parent.name}`;
   const { policy } = deployments();
+  // the page that shows this name's records and checks is its web endpoint (ENSIP-26 agent-endpoint[web])
+  endpoints = { web: `${DIRECTORY_URL}?name=${encodeURIComponent(name)}`, ...(endpoints || {}) };
   const tokenAddr = tokenAddress(token);
   const decimals = await pub.readContract({ address: tokenAddr, abi: erc20Abi, functionName: 'decimals' });
   const capUnits = parseUnits(String(cap), decimals);
@@ -171,14 +173,17 @@ export async function spawn({ label, cap, token = 'USDC', description, account, 
     chainId: chain.id, registry: SEPOLIA.identity, agentId, name, description, account: a.account,
     policy, token: tokenAddr, cap: capUnits, consent,
     paymentPreference: [{ chainId: chain.id, address: deployments().tokens.USDC }],
+    endpoints, service, price,
   });
   const current = await resolveAgent(name);
-  if (!current.verified || current.leash.cap !== capUnits || current.leash.token !== tokenAddr || current.leash.policy !== policy) {
+  const stale = (k, v) => (v || null) !== (k || null);
+  if (!current.verified || current.leash.cap !== capUnits || current.leash.token !== tokenAddr || current.leash.policy !== policy
+    || stale(current.service, service) || stale(current.price, price) || stale(current.endpoints.web, endpoints.web) || stale(current.endpoints.mcp, endpoints.mcp)) {
     const rc = await send(ownerWallet, { address: parent.resolver, abi: permissionedResolverAbi, functionName: 'multicall', args: [recordCalls(name, records)] });
     a.recordsTx = rc.transactionHash; save();
     log('records written', rc.transactionHash);
   }
-  Object.assign(a, { token: tokenAddr, cap: capUnits.toString(), decimals, policy, spawnedAt: a.spawnedAt || new Date().toISOString() });
+  Object.assign(a, { token: tokenAddr, cap: capUnits.toString(), decimals, policy, description: description || null, service: service || null, price: price || null, endpoints, spawnedAt: a.spawnedAt || new Date().toISOString() });
   // a re-spawn: the role is granted again above, so the next prune must revoke it again
   delete a.prunedAt; delete a.roleRevokedTx;
   save();
@@ -234,8 +239,56 @@ export async function prune({ label, log = console.log }) {
 }
 
 /** ERC-8004 reputation summary for an agent: the count and sum of feedback values the escrow wrote. */
+/** The labels live under the parent now, read from chain (the registry's logs, kept while a resolver is set). */
+export async function liveLabels() {
+  const { parent } = fleetState();
+  const fromBlock = (await pub.getTransactionReceipt({ hash: parent.registry_tx })).blockNumber;
+  return (await listSubnames(pub, { parent: parent.name, registry: parent.registry, fromBlock })).map((x) => x.label);
+}
+
+/**
+ * One prune-and-regrow cycle. Reads which names are live from chain, reads each one's ERC-8004 reputation from the
+ * escrow's feedback, prunes every agent that has paid jobs and averages under `below` (no jobs yet: kept), and, with
+ * `respawn`, spawns `<base>-<n>` in its place with the same token, cap, service, price and description.
+ * Returns what it read and every transaction it sent.
+ */
+export async function evolve({ below, respawn = true, log = console.log }) {
+  const fleet = fleetState();
+  const live = await liveLabels();
+  const cycle = { at: new Date().toISOString(), below: Number(below), live, checked: [], pruned: [], respawned: [] };
+  const targets = [];
+  for (const l of live) {
+    const a = fleet.agents?.[l];
+    if (!a?.agentId) { cycle.checked.push({ label: l, note: 'live on chain, not in this fleet file: left alone' }); continue; }
+    const rep = await reputationOf(a.agentId);
+    cycle.checked.push({ label: l, agentId: a.agentId, jobs: Number(rep.count), average: rep.average });
+    if (rep.count > 0n && rep.average < Number(below)) targets.push(l);
+  }
+  for (const l of targets) {
+    const before = { ...fleetState().agents[l] };
+    const r = await prune({ label: l, log });
+    cycle.pruned.push({ label: l, agentId: before.agentId, roleRevokedTx: r.entry.roleRevokedTx || null, clearTx: r.entry.clearTx, unregisterTx: r.entry.unregisterTx || null, verifiedAfter: r.verifiedAfter });
+    if (!respawn) continue;
+    const base = l.replace(/-\d+$/, '');
+    let n = 2;
+    while (fleetState().agents?.[`${base}-${n}`]) n++;
+    const label = `${base}-${n}`;
+    // the cap in whole units as an exact decimal string (a float loses base units)
+    const sp = await spawn({
+      label, cap: formatUnits(BigInt(before.cap), before.decimals), token: before.token,
+      description: before.description || `${label}, a leashed agent`, service: before.service, price: before.price, log,
+    });
+    const e = sp.entry;
+    cycle.respawned.push({ label, replaces: l, agentId: e.agentId, account: e.account, registerTx: e.registerTx, subnameTx: e.subnameTx, recordsTx: e.recordsTx, verified: !!sp.checks?.verified, pending: sp.pending || null });
+  }
+  return cycle;
+}
+
 export async function reputationOf(agentId) {
   const abi = parseAbi(['function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)']);
-  const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), [SEPOLIA.escrow], 'proofpay', ''] });
+  // every escrow that writes proofpay feedback counts: the original ProofPay and ScorePayEscrow (paid by the score)
+  const sp = readJson(DEPLOYMENTS).contracts?.ScorePayEscrow?.address;
+  const clients = [SEPOLIA.escrow, ...(sp ? [getAddress(sp)] : [])];
+  const [count, value, dec] = await pub.readContract({ address: SEPOLIA.reputation, abi, functionName: 'getSummary', args: [BigInt(agentId), clients, 'proofpay', ''] });
   return { count, average: count ? Number(value) / 10 ** dec : 0 };
 }

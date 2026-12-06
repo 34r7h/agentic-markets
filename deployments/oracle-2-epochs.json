@@ -1,0 +1,18 @@
+{
+  "12279000:1800": {
+    "kind": "PriceAttestation",
+    "domain": {
+      "name": "leashed-oracle",
+      "version": "1",
+      "chainId": 11155111
+    },
+    "message": {
+      "pool": "0x3289680dD4d6C10bb19b899729cda5eEF58AEfF1",
+      "window": 1800,
+      "blockNumber": "12279000",
+      "twapTick": 168771,
+      "usdcPerWethE6": "46852746756"
+    },
+    "signature": "0x970d2fe3df87794a77002f689e9593aacc39b27913b5038582df6602f633ce4a0e1c1871caefefe7abee8cce00b0481e6fb837b48921629e20bf9ecf715906441b"
+  }
+}

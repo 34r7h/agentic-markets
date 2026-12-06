@@ -5,9 +5,10 @@
 //   ENSIP-26  agent-context (JSON listing the agent's registrations), agent-endpoint[mcp|a2a|web]
 //   ENSIP-31  payment-preference (ENSIP-24 data): ERC-7930 assets in order of chain preference
 //   ERC-8004  the agent's registration file lists { name: "ENS", endpoint: <name> } in its services
-//   LEASH     leash.policy, leash.token, leash.cap, leash.consent (the account owner's EIP-712 signature)
+//   LEASH     leash.policy, leash.token, leash.cap, leash.consent (the account owner's EIP-712 signature),
+//             leash.service (what the agent sells) and leash.price (its asking price per job, "<amount> <SYMBOL>")
 import {
-  bytesToHex, decodeFunctionResult, encodeFunctionData, getAddress, hexToBytes, isAddress, namehash, parseAbi,
+  bytesToHex, decodeFunctionResult, encodeFunctionData, getAddress, hexToBytes, isAddress, namehash, parseAbi, parseAbiItem,
   recoverTypedDataAddress, toHex, zeroAddress,
 } from 'viem';
 import { normalize, packetToBytes } from 'viem/ens';
@@ -111,6 +112,7 @@ export function registrationFile({ chainId, registry, name, description, agentId
  */
 export function leashRecords({
   chainId, registry, agentId, name, description, account, policy, token, cap, consent, endpoints = {}, paymentPreference = [],
+  service, price,
 }) {
   const context = {
     type: 'leash-agent-context-v1',
@@ -129,6 +131,8 @@ export function leashRecords({
   if (token) texts['leash.token'] = getAddress(token);
   if (cap !== undefined && cap !== null) texts['leash.cap'] = BigInt(cap).toString();
   if (consent) texts['leash.consent'] = consent;
+  if (service) texts['leash.service'] = service;
+  if (price) texts['leash.price'] = price;
   const pref = paymentPreference.map((p) => erc7930(p.chainId, p.address).slice(2)).join('');
   return { texts, data: pref ? { 'payment-preference': `0x${pref}` } : {}, address: getAddress(account) };
 }
@@ -146,7 +150,7 @@ export function recordCalls(name, { texts = {}, data = {}, address }) {
 /** Resolver calls that empty every record `leashRecords` can write, plus any extra text keys given. */
 export function clearCalls(name, { chainId, registry, agentId, extraTexts = [] }) {
   const n = dnsEncode(name);
-  const keys = ['agent-context', 'description', 'leash.policy', 'leash.token', 'leash.cap', 'leash.consent',
+  const keys = ['agent-context', 'description', 'leash.policy', 'leash.token', 'leash.cap', 'leash.consent', 'leash.service', 'leash.price',
     'agent-endpoint[mcp]', 'agent-endpoint[a2a]', 'agent-endpoint[web]', ...extraTexts];
   if (agentId !== undefined && agentId !== null) keys.push(agentRegistrationKey(chainId, registry, agentId));
   return [
@@ -204,6 +208,28 @@ const accountOwnerAbi = parseAbi(['function owner() view returns (address)']);
 const dailyCapAbi = parseAbi(['function dailyCap(address account, address token) view returns (uint256)']);
 
 /** `name` is exactly one label under `parent` (a deeper name or the parent itself is not a fleet agent). */
+// ------------------------------------------------------------------ listing a parent's names from chain
+
+/** The ENSv2 UserRegistry event register() emits (verified source of the UserRegistry implementation on Sepolia). */
+export const labelRegisteredEvent = parseAbiItem(
+  'event LabelRegistered(uint256 indexed tokenId, bytes32 indexed labelHash, string label, address owner, uint64 expiry, address indexed sender)');
+const userRegistryReadAbi = parseAbi(['function getResolver(string label) view returns (address)']);
+
+/**
+ * Every name registered under `parent` in its ENSv2 registry and still live, read from chain: the registry's
+ * LabelRegistered logs from `fromBlock` (the registry's deploy block), each label kept only while getResolver(label)
+ * is set (prune unregisters, which clears it). No list is kept anywhere else. Returns [{ name, label, owner, block, tx }]
+ * in registration order.
+ */
+export async function listSubnames(client, { parent, registry, fromBlock }) {
+  const logs = await client.getLogs({ address: getAddress(registry), event: labelRegisteredEvent, fromBlock: BigInt(fromBlock), toBlock: 'latest' });
+  const latest = new Map();
+  for (const l of logs) latest.set(l.args.label, { label: l.args.label, owner: l.args.owner, block: l.blockNumber, tx: l.transactionHash });
+  const all = [...latest.values()];
+  const live = await Promise.all(all.map((x) => client.readContract({ address: getAddress(registry), abi: userRegistryReadAbi, functionName: 'getResolver', args: [x.label] })));
+  return all.filter((_, i) => live[i] !== zeroAddress).map((x) => ({ ...x, name: `${x.label}.${parent}` }));
+}
+
 export function isDirectSubname(name, parent) {
   const n = normalize(name);
   const p = normalize(parent);
@@ -249,11 +275,12 @@ async function resolve({ client, name, chainId, registry, parent, policy, fetchI
   const problems = [];
   const text = (key) => client.getEnsText({ name: norm, key }).catch(() => null);
 
-  const [rawContext, mcp, a2a, web, addr, prefHex, policyT, tokenT, capT, consentT] = await Promise.all([
+  const [rawContext, mcp, a2a, web, addr, prefHex, policyT, tokenT, capT, consentT, service, price] = await Promise.all([
     text('agent-context'), text('agent-endpoint[mcp]'), text('agent-endpoint[a2a]'), text('agent-endpoint[web]'),
     client.getEnsAddress({ name: norm }).catch(() => null),
     getEnsData(client, norm, 'payment-preference'),
     text('leash.policy'), text('leash.token'), text('leash.cap'), text('leash.consent'),
+    text('leash.service'), text('leash.price'),
   ]);
 
   // Only the fleet parent's owner can write records under it; a lookalike parent vouches for nothing.
@@ -350,6 +377,8 @@ async function resolve({ client, name, chainId, registry, parent, policy, fetchI
     address: addr ? getAddress(addr) : null,
     leash,
     endpoints: { mcp, a2a, web },
+    service: service || null,
+    price: price || null,
     context,
     registration,
     paymentPreference,

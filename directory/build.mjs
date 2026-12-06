@@ -2,14 +2,15 @@
 // bundled by esbuild), no importmap, no inline on*= handlers, no innerHTML, under 512 KB.
 // The anchors come from the SDK at build time, exactly as fleet.js resolveAgent takes them: the parent from
 // deployments/sepolia-fleet.json, the policy from deployments/sepolia.json, the ERC-8004 registry from config.js.
-// The names listed are the fleet file's unpruned agents; every record, address and check is read live in the page.
+// The names listed are read from chain in the page: the parent registry's LabelRegistered logs from the block it was
+// deployed in (looked up here from registry_tx), each kept while its resolver is set. Every record and check is live too.
 // No key file is read.
 //   node directory/build.mjs   (sdk/ and directory/ need `npm ci` / `npm install` first)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { SEPOLIA, chain } from '../sdk/src/config.js';
+import { SEPOLIA, chain, publicClient as pub } from '../sdk/src/config.js';
 import { deployments, fleetState } from '../sdk/src/fleet.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -19,6 +20,8 @@ const LIMIT = 512 * 1024;
 const fleet = fleetState();
 if (!fleet.parent?.name) throw new Error('no fleet parent in deployments/sepolia-fleet.json');
 const { policy } = deployments();
+if (!fleet.parent.registry || !fleet.parent.registry_tx) throw new Error('no parent registry / registry_tx in deployments/sepolia-fleet.json');
+const registryBlock = (await pub.getTransactionReceipt({ hash: fleet.parent.registry_tx })).blockNumber;
 
 const DATA = {
   chainId: chain.id,
@@ -28,12 +31,11 @@ const DATA = {
   parent: fleet.parent.name,
   parentRegistry: fleet.parent.registry || null,
   policy,
-  names: Object.values(fleet.agents || {}).filter((a) => !a.prunedAt).map((a) => a.name),
+  registryBlock: registryBlock.toString(),
   // A real ERC-8004 agent on Sepolia named "scout" under another parent: its own records are consistent, and it is
   // not in this fleet. Measured with the SDK before seeding; the page re-runs the checks live and shows what it reads.
   seed: 'scout.proofpay-agents.eth',
   examples: ['sc0ut.leashed.eth', fleet.parent.name],
-  source: 'deployments/sepolia-fleet.json',
   builtAt: new Date().toISOString(),
 };
 
@@ -65,4 +67,4 @@ if (inputs.some((f) => /^node:|sdk\/src\/(fleet|config)\.js$/.test(f))) problems
 if (new Set(inputs.filter((f) => f.includes('node_modules/viem/')).map((f) => f.split('node_modules/viem/')[0])).size > 1) problems.push('two copies of viem in the bundle');
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 fs.writeFileSync(path.join(HERE, 'index.html'), html);
-console.log(`directory/index.html ${Buffer.byteLength(html)} bytes (limit ${LIMIT}); ${DATA.names.length} names from ${DATA.source}; parent ${DATA.parent}, LeashPolicy ${DATA.policy}`);
+console.log(`directory/index.html ${Buffer.byteLength(html)} bytes (limit ${LIMIT}); names read from registry ${DATA.parentRegistry} logs from block ${DATA.registryBlock}; parent ${DATA.parent}, LeashPolicy ${DATA.policy}`);
