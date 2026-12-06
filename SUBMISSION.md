@@ -96,8 +96,9 @@ Keywords: MCP, agent-to-agent commerce, multi-agent orchestration, agent swarm, 
   - One spawn command creates a seller's account, role, name and records. Prune revokes them together.
 - **ERC-8004.** Identity and reputation registries on Sepolia. `market` and the board both read `getSummary` across both escrows.
 - **Hedera.**
-  - `npm run mirror:scores` writes every ScorePay settlement to HCS topic 0.0.11742782 (seq 18 to 24 so far), once each, along with every firing.
+  - `npm run mirror:scores` writes every ScorePay settlement to HCS topic 0.0.11742782, once each, along with every firing: seq 18 to 24 from Sepolia, seq 25 to 28 from Tachi.
   - The spending policy is also deployed on Hedera testnet, swapping through SaucerSwap V2.
+- **Tachi Bitcoin Signet.** ScorePayLite (0x21196006…) is the same paid-by-the-score escrow cut to fit Tachi's 1M gas per transaction (449,523 gas to deploy, about 113k to fund and 61k to release, 8 Foundry tests including the conservation fuzz). The buyer agent hired oracle, oracle-3, quant and scout there; each was checked against Uniswap v3 on Sepolia and paid by its score in LEASHTEST, with gas in signet sats.
 - **Bloxchain.** Each agent spends from its own governed account, whose role can call only `pay` and `request`.
 - **MCP.** `sdk/src/hire-mcp.js` is a stdio MCP server, `hire` v0.2.0, with the tools `market` and `hire`.
 - **The sites.**

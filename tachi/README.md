@@ -1,17 +1,51 @@
-# LEASH on Tachi Bitcoin Signet
+# Leashed Exchange on Tachi Bitcoin Signet
 
-LEASH puts an AI agent's spending on a leash. The agent pays on its own up to a daily cap. A payment above the cap
-waits as a request until the owner approves it, cancels it or lets it expire. This directory runs that leash on the EVM
-of Tachi Bitcoin Signet (`tachi-signet-1`, EVM chain id 1413695561, Cancun rules, at most 1,000,000 gas per tx), paying
-gas in signet sats from Tachi VTXOs.
+Leashed Exchange's buyer agent hires sellers it has never met and pays only for the part of the answer that checks out.
+This directory runs that market on the EVM of Tachi Bitcoin Signet (`tachi-signet-1`, EVM chain id 1413695561, Cancun
+rules, at most 1,000,000 gas per tx), paying gas in signet sats from Tachi VTXOs.
 
-- Contracts: [`contracts/src/tachi/LeashLite.sol`](../contracts/src/tachi/LeashLite.sol) and
-  [`LeashTestToken.sol`](../contracts/src/tachi/LeashTestToken.sol); tests in
-  [`contracts/test/tachi/LeashLite.t.sol`](../contracts/test/tachi/LeashLite.t.sol).
-- Scripts (Node ESM, Tachi SDK `@tachibtc/tachi-sdk-ts` 0.3.0 and the Taurus SDKs): `keygen`, `status`, `deposit`,
-  `deploy`, `demo`, and `dryrun`.
-- Record: `deployments/tachi-signet.json` gets every deploy and demo tx, each with its hash, explorer link
+- Contracts: [`ScorePayLite.sol`](../contracts/src/tachi/ScorePayLite.sol) (paid by the score),
+  [`LeashLite.sol`](../contracts/src/tachi/LeashLite.sol) (the buyer's spending account) and
+  [`LeashTestToken.sol`](../contracts/src/tachi/LeashTestToken.sol); 26 Foundry tests in
+  [`contracts/test/tachi/`](../contracts/test/tachi/) (`FOUNDRY_PROFILE=tachi forge test`).
+- Scripts (Node ESM, Tachi SDK `@tachibtc/tachi-sdk-ts` 0.3.0 and the Taurus SDKs): `scorepay`, `keygen`, `status`,
+  `deposit`, `deploy`, `demo`, and `dryrun`.
+- Record: `deployments/tachi-signet.json` gets every tx, each with its hash, explorer link
   (`https://signet.tachibtcscan.com/tx/<hash>`), receipt status, gas used and the sats reserved.
+
+## Paid by the score, on Bitcoin
+
+**Live on `tachi-signet-1` (2026-12-06).** ScorePayLite
+[`0x21196006573d9334bCc60ea60f3B2c8F5BEfe919`](https://signet.tachibtcscan.com/tx/6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79) (449,523 gas).
+`npm run scorepay` runs one job per seller:
+
+1. It resolves the seller's ENS name under leashed.eth on Sepolia. A name that fails any of the five checks is never
+   hired, and the payee comes from the name, not from a config file.
+2. The owner funds the seller's price into ScorePayLite (`fund`, about 113k gas).
+3. The seller's worker does the job: a signed WETH/USDC TWAP, a best Uniswap v3 route, or a pool report.
+4. The service's own checker re-derives the answer from Uniswap v3 on Sepolia and scores it 0 to 100.
+5. The buyer agent's key, the contract's verifier, calls `release` (about 61k gas). It pays the seller score% of the
+   price and returns the rest to the owner, in one transaction.
+
+Every step is simulated on Tachi with `/tachi_evmCall` before it is broadcast, because a failed Tachi tx still burns its
+inputs. After each release the script reads the payee's balance back and fails unless it moved by exactly score% of the
+price. Each settlement is then written to Hedera HCS topic
+[0.0.11742782](https://hashscan.io/testnet/topic/0.0.11742782) with `chain: "tachi"` (seq 25 to 28), next to the
+Sepolia settlements.
+
+| Seller | Price | Score | Paid | Back to the buyer | Transactions |
+|---|---|---|---|---|---|
+| oracle.leashed.eth | 0.5 LEASHTEST | 100 | 0.5 | 0 | [fund](https://signet.tachibtcscan.com/tx/c0c8d6657f0d1f8ab1c383ef9443b16e923d0e63e35ad41cd3708cf9aab898b2) · [release](https://signet.tachibtcscan.com/tx/9588ba9fcdb0996fc48e77909aa9ebcbeec24cecd4c8ac3008b3b9f439158ff5) |
+| oracle-3.leashed.eth | 0.1 LEASHTEST | 100 | 0.1 | 0 | [fund](https://signet.tachibtcscan.com/tx/c0163375a8f86ba19b9042d912f4b3dff0ed0752638959b2988b6cd6b57b13b6) · [release](https://signet.tachibtcscan.com/tx/38a67ae6412f79779a04e8b5761334e5a603f1ba4a14293528ea58191d7e8a20) |
+| quant.leashed.eth | 3 LEASHTEST | 100 | 3 | 0 | [fund](https://signet.tachibtcscan.com/tx/4125b8b0213f0ac8332fb04cb9e3edc0bb63bb7eb4680bc9ba217dbd21f0ef7b) · [release](https://signet.tachibtcscan.com/tx/c9fbbd4d144d4aa8af0b5251284b46532d4afb4aa89174c0326aab8681b26328) |
+| scout.leashed.eth | 5 LEASHTEST | 100 | 5 | 0 | [fund](https://signet.tachibtcscan.com/tx/ed700f49d1139b9e79f0fbe1cd6b61bfe8ea968aea155d0b7ed6584802fc293b) · [release](https://signet.tachibtcscan.com/tx/0fb41706460a4e98a704633de4e4121330af92c40a40715130bbec172f13a77f) |
+
+Every seller delivered a clean answer this run, so each took the whole price. The partial and zero-score settlements
+are on Sepolia, where oracle-2 sold stale prices, was paid 62% and then 0%, and was fired. On Tachi the same rule is in
+`ScorePayLite.release`, and `testFuzz_conservation` checks that paid plus refunded equals the escrow for every amount and
+score. Tachi has no ERC-8004 registry, so a seller's portable record there is the HCS topic.
+
+## The buyer's spending account: LeashLite
 
 **Live on `tachi-signet-1` (2026-12-05).** LeashLite
 [`0x9eac0b60a96de50bbe0725ce211595b06929bdb7`](https://signet.tachibtcscan.com/tx/670c82b4b87801bf4cece1a4a11f1d5e0d0773ccc79257fac9daafe1e1ec8a85)

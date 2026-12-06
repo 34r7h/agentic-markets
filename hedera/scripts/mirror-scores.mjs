@@ -72,5 +72,23 @@ for (const msg of fires.filter((m) => !seen.has(m.tx))) {
   const r = await logDecision(topicId, 'agent', msg);
   console.log(`#${r.seq} fired ${msg.seller} average ${msg.average} ${msg.tx} hcs ${r.txId}`);
 }
+// every paid-by-the-score settlement on Tachi Bitcoin Signet (tachi/scorepay.mjs): the same sellers and checkers,
+// settled in LEASHTEST by ScorePayLite, so one topic holds a seller's record across both chains
+let tachi = null;
+try { tachi = JSON.parse(fs.readFileSync(path.join(ROOT, 'deployments', 'tachi-signet.json'), 'utf8')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+for (const j of tachi?.scorepay?.jobs || []) {
+  const tx = j.release?.hash;
+  if (!tx || seen.has(tx)) continue;
+  const msg = {
+    app: 'scorepay', by: 'agent', action: 'settle', decision: j.score >= 100 ? 'paid' : j.score === 0 ? 'refunded' : 'partial',
+    chain: 'tachi', escrow: j.escrowId, agentId: String(j.agentId), seller: j.seller, score: j.score,
+    price: j.price.split(' ')[0], paid: j.paid, refunded: j.refunded, token: 'LEASHTEST',
+    reason: `checker scored ${j.score}/100 against Uniswap v3 at Sepolia block ${j.checkedAtSepoliaBlock}: seller took ${j.paid} of ${j.price}, ${j.refunded} back to the buyer`,
+    contract: tachi.contracts.ScorePayLite, tx, explorer: j.release.explorer,
+  };
+  if (process.argv.includes('--dry')) { console.log(JSON.stringify(msg)); continue; }
+  const r = await logDecision(topicId, 'agent', msg);
+  console.log(`#${r.seq} tachi ${msg.seller} ${msg.score} paid ${msg.paid} back ${msg.refunded} ${tx} hcs ${r.txId}`);
+}
 closeClients();
 console.log(topicLink(topicId));

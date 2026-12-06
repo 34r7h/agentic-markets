@@ -52,7 +52,8 @@
   ],
   "contracts": {
     "LeashLite": "0x9eac0b60a96de50bbe0725ce211595b06929bdb7",
-    "LeashTestToken": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2"
+    "LeashTestToken": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2",
+    "ScorePayLite": "0x21196006573d9334bCc60ea60f3B2c8F5BEfe919"
   },
   "params": {
     "dailyCap": "100000000",
@@ -220,5 +221,201 @@
       },
       "finishedAt": "2026-12-05T20:56:04.957Z"
     }
-  ]
+  ],
+  "scorepay": {
+    "jobs": [
+      {
+        "at": "2026-12-06T02:45:28.829Z",
+        "chain": "tachi",
+        "seller": "oracle.leashed.eth",
+        "agentId": "11862",
+        "payee": "0xf748494ed0784130Fa0129f6b853933a22CDD1E4",
+        "price": "0.5 LEASHTEST",
+        "job": "Signs an EIP-712 price attestation for a token pair from the Uniswap v3 TWAP",
+        "escrowId": "0xc5280a8002e63db7fabdc857800e84dd085d911b3e050689b414cff7d8a964e5",
+        "task": "0xb8388142b973a134a553c7fc5565c586bc826ee5->oracle.leashed.eth: Signs an EIP-712 price attestation for a token pair from the Uniswap v3 TWAP @1796525128829",
+        "fund": {
+          "step": "fund oracle.leashed.eth",
+          "hash": "c0c8d6657f0d1f8ab1c383ef9443b16e923d0e63e35ad41cd3708cf9aab898b2",
+          "explorer": "https://signet.tachibtcscan.com/tx/c0c8d6657f0d1f8ab1c383ef9443b16e923d0e63e35ad41cd3708cf9aab898b2",
+          "status": 1,
+          "gasUsed": 112369,
+          "gasLimit": 150462,
+          "feeReservedSats": 151,
+          "from": "owner",
+          "call": "fund"
+        },
+        "release": {
+          "step": "release oracle.leashed.eth",
+          "hash": "9588ba9fcdb0996fc48e77909aa9ebcbeec24cecd4c8ac3008b3b9f439158ff5",
+          "explorer": "https://signet.tachibtcscan.com/tx/9588ba9fcdb0996fc48e77909aa9ebcbeec24cecd4c8ac3008b3b9f439158ff5",
+          "status": 1,
+          "gasUsed": 61087,
+          "gasLimit": 86359,
+          "feeReservedSats": 87,
+          "from": "agent",
+          "call": "release"
+        },
+        "score": 100,
+        "reasons": [],
+        "checkedAtSepoliaBlock": "12279674",
+        "resultHash": "0x297eb4248d3e13cbe4009ad55aff793d6342eaf0dc7df196c14a8dc82e189e62",
+        "paid": "0.5",
+        "refunded": "0"
+      },
+      {
+        "at": "2026-12-06T02:45:40.631Z",
+        "chain": "tachi",
+        "seller": "oracle-3.leashed.eth",
+        "agentId": "11915",
+        "payee": "0x0de993183B99F40CE9d084ef6EBEC34a91b8e6F7",
+        "price": "0.1 LEASHTEST",
+        "job": "Signs an EIP-712 price attestation for WETH/USDC from the Uniswap v3 TWAP at the last 600-block epoch, resold to every buyer in it",
+        "escrowId": "0xb77ebef7906c4679f61823c3278fa47232a99455a74cb6ee3d6d5d8746f46058",
+        "task": "0xb8388142b973a134a553c7fc5565c586bc826ee5->oracle-3.leashed.eth: Signs an EIP-712 price attestation for WETH/USDC from the Uniswap v3 TWAP at the last 600-block epoch, resold to every buyer in it @1796525140631",
+        "fund": {
+          "step": "fund oracle-3.leashed.eth",
+          "hash": "c0163375a8f86ba19b9042d912f4b3dff0ed0752638959b2988b6cd6b57b13b6",
+          "explorer": "https://signet.tachibtcscan.com/tx/c0163375a8f86ba19b9042d912f4b3dff0ed0752638959b2988b6cd6b57b13b6",
+          "status": 1,
+          "gasUsed": 113821,
+          "gasLimit": 152277,
+          "feeReservedSats": 153,
+          "from": "owner",
+          "call": "fund"
+        },
+        "release": {
+          "step": "release oracle-3.leashed.eth",
+          "hash": "38a67ae6412f79779a04e8b5761334e5a603f1ba4a14293528ea58191d7e8a20",
+          "explorer": "https://signet.tachibtcscan.com/tx/38a67ae6412f79779a04e8b5761334e5a603f1ba4a14293528ea58191d7e8a20",
+          "status": 1,
+          "gasUsed": 61099,
+          "gasLimit": 86374,
+          "feeReservedSats": 87,
+          "from": "agent",
+          "call": "release"
+        },
+        "score": 100,
+        "reasons": [],
+        "checkedAtSepoliaBlock": "12279675",
+        "resultHash": "0x7f739c62bc388216530ffadd68905cebc0d79db331239e26ac29adb89d788bae",
+        "paid": "0.1",
+        "refunded": "0"
+      },
+      {
+        "at": "2026-12-06T02:45:49.760Z",
+        "chain": "tachi",
+        "seller": "quant.leashed.eth",
+        "agentId": "11857",
+        "payee": "0x94967CF464545C7dA7CFE630d03AcEb84d25c69C",
+        "price": "3 LEASHTEST",
+        "job": "Quotes a Uniswap v3 route with QuoterV2 and backtests it over the last 1,000 blocks",
+        "escrowId": "0x8201d936c8300ab053a571659c4783bd5a8bf00a8043602b34da0f56f6e54d79",
+        "task": "0xb8388142b973a134a553c7fc5565c586bc826ee5->quant.leashed.eth: Quotes a Uniswap v3 route with QuoterV2 and backtests it over the last 1,000 blocks @1796525149760",
+        "fund": {
+          "step": "fund quant.leashed.eth",
+          "hash": "4125b8b0213f0ac8332fb04cb9e3edc0bb63bb7eb4680bc9ba217dbd21f0ef7b",
+          "explorer": "https://signet.tachibtcscan.com/tx/4125b8b0213f0ac8332fb04cb9e3edc0bb63bb7eb4680bc9ba217dbd21f0ef7b",
+          "status": 1,
+          "gasUsed": 112831,
+          "gasLimit": 151039,
+          "feeReservedSats": 152,
+          "from": "owner",
+          "call": "fund"
+        },
+        "release": {
+          "step": "release quant.leashed.eth",
+          "hash": "c9fbbd4d144d4aa8af0b5251284b46532d4afb4aa89174c0326aab8681b26328",
+          "explorer": "https://signet.tachibtcscan.com/tx/c9fbbd4d144d4aa8af0b5251284b46532d4afb4aa89174c0326aab8681b26328",
+          "status": 1,
+          "gasUsed": 61099,
+          "gasLimit": 86374,
+          "feeReservedSats": 87,
+          "from": "agent",
+          "call": "release"
+        },
+        "score": 100,
+        "reasons": [],
+        "checkedAtSepoliaBlock": "12279676",
+        "resultHash": "0x9c8dd96c2b7bf09ab54a8e8c7a32e414e4190a963d5ea1f9700970c355b6df25",
+        "paid": "3",
+        "refunded": "0"
+      },
+      {
+        "at": "2026-12-06T02:46:00.535Z",
+        "chain": "tachi",
+        "seller": "scout.leashed.eth",
+        "agentId": "11705",
+        "payee": "0x4D4f6Bea35781b34A695F99f49E5753c4c13e7df",
+        "price": "5 LEASHTEST",
+        "job": "Scouts a Uniswap v3 pool: depth around the price, fee tier, and the last day of swaps",
+        "escrowId": "0xbaa7b3421eaff81670f23491ec12d63aa9745a2547e4f54d225974279e060fb6",
+        "task": "0xb8388142b973a134a553c7fc5565c586bc826ee5->scout.leashed.eth: Scouts a Uniswap v3 pool: depth around the price, fee tier, and the last day of swaps @1796525160534",
+        "fund": {
+          "step": "fund scout.leashed.eth",
+          "hash": "ed700f49d1139b9e79f0fbe1cd6b61bfe8ea968aea155d0b7ed6584802fc293b",
+          "explorer": "https://signet.tachibtcscan.com/tx/ed700f49d1139b9e79f0fbe1cd6b61bfe8ea968aea155d0b7ed6584802fc293b",
+          "status": 1,
+          "gasUsed": 112855,
+          "gasLimit": 151069,
+          "feeReservedSats": 152,
+          "from": "owner",
+          "call": "fund"
+        },
+        "release": {
+          "step": "release scout.leashed.eth",
+          "hash": "0fb41706460a4e98a704633de4e4121330af92c40a40715130bbec172f13a77f",
+          "explorer": "https://signet.tachibtcscan.com/tx/0fb41706460a4e98a704633de4e4121330af92c40a40715130bbec172f13a77f",
+          "status": 1,
+          "gasUsed": 61099,
+          "gasLimit": 86374,
+          "feeReservedSats": 87,
+          "from": "agent",
+          "call": "release"
+        },
+        "score": 100,
+        "reasons": [],
+        "checkedAtSepoliaBlock": "12279676",
+        "resultHash": "0x3e703562064f6fc6205c8d227fb927694088b4b7c6180f45b639a12c9942ed26",
+        "paid": "5",
+        "refunded": "0"
+      }
+    ],
+    "deploy": {
+      "step": "deploy ScorePayLite",
+      "hash": "6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79",
+      "explorer": "https://signet.tachibtcscan.com/tx/6e5c89f3522fad0f8f18e0e4232af57c3a76c151388fcecb9766dc9aedcd0f79",
+      "status": 1,
+      "gasUsed": 449523,
+      "gasLimit": 571904,
+      "feeReservedSats": 572,
+      "contractAddress": "0x21196006573d9334bcc60ea60f3b2c8f5befe919",
+      "verifier": "0xb8388142b973a134a553c7fc5565c586bc826ee5",
+      "token": "0x08e579c9d33aa41dd426ffbe944bc1977b3850f2"
+    },
+    "setup": [
+      {
+        "step": "withdraw budget off the leash",
+        "hash": "2874f76d99d1404cb306811ac89b4f0f9e33bebb58fbce1785220e721414d3fb",
+        "explorer": "https://signet.tachibtcscan.com/tx/2874f76d99d1404cb306811ac89b4f0f9e33bebb58fbce1785220e721414d3fb",
+        "status": 1,
+        "gasUsed": 57440,
+        "gasLimit": 81800,
+        "feeReservedSats": 82,
+        "from": "owner",
+        "call": "withdraw"
+      },
+      {
+        "step": "approve ScorePayLite",
+        "hash": "a4b8035b9e675638b41ea4513ac610fd14737120a74dbbc3f9c4c6c83a9d7396",
+        "explorer": "https://signet.tachibtcscan.com/tx/a4b8035b9e675638b41ea4513ac610fd14737120a74dbbc3f9c4c6c83a9d7396",
+        "status": 1,
+        "gasUsed": 45901,
+        "gasLimit": 67377,
+        "feeReservedSats": 68,
+        "from": "owner",
+        "call": "approve"
+      }
+    ]
+  }
 }
