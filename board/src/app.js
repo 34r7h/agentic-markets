@@ -347,7 +347,7 @@ function chainRow(j, a) {
       : h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
     h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null, done ? hcsLink(j.releaseTx) : null,
       done && evidence(j, a) ? recheckButton(j, a) : null),
-    a ? auctionBlock(a, winner) : h('p', { class: 'auction bare sub', text: j.byScore
+    a ? [auctionBlock(a, winner), done && !j.byScore ? h('p', { class: 'auction bare sub', text: 'Paid in full, before the auction moved to ScorePayEscrow.' }) : null] : h('p', { class: 'auction bare sub', text: j.byScore
       ? (!done ? 'Paid by the score: escrowed until the checker scores the delivery.'
         : j.score >= 100 ? `Paid by the score: the checker found nothing wrong, so the seller took all ${fmt(j.amount, 3)} ${j.symbol}.`
           : `Paid by the score: the checker gave ${j.score}, so the seller took ${fmt3(j.paid)} of ${fmt(j.amount, 3)} ${j.symbol} and ${fmt3(j.refunded)} went back to the buyer in the same transaction.`)
