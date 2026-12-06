@@ -32,7 +32,7 @@ const RELAY_GAS = BigInt(process.env.LEASH_RELAY_GAS || 4_000_000);
 const MAX_PENDING = 64;
 // The console's local build, its GitHub Pages copy and its handoff miniapp copy. Every one of them can only ask: the relay
 // still submits nothing the account's owner() did not sign in their own wallet.
-const ORIGINS = new Set((process.env.LEASH_RELAY_ORIGIN || 'http://127.0.0.1:8790,http://localhost:8790,https://34r7h.github.io,https://handoff.lol').split(',').map((s) => s.trim()).filter(Boolean));
+const ORIGINS = new Set((process.env.LEASH_RELAY_ORIGIN || 'http://127.0.0.1:8790,http://localhost:8790,https://handoff.lol').split(',').map((s) => s.trim()).filter(Boolean));
 const HOSTS = new Set([`127.0.0.1:${process.env.LEASH_RELAY_PORT || 8787}`, `localhost:${process.env.LEASH_RELAY_PORT || 8787}`, `[::1]:${process.env.LEASH_RELAY_PORT || 8787}`]);
 const FLEET_FILE = process.env.LEASH_FLEET_FILE || path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'deployments', 'sepolia-fleet.json');
 
