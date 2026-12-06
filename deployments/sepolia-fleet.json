@@ -23,12 +23,18 @@
       "uriTx": "0x471fa81e17b1502fc9981e9c67e59c30176917f71f9054d04b227fa54a5d6454",
       "identityTransferTx": "0x4d9bb8e670ea6a3882d505c9d70e728cbb96ec1512481f5aa9e41054dd29f4dd",
       "subnameTx": "0xefa7dbf8f8bc9f8f42518047589dea837709c286d377a249345ee2ccbb2d2194",
-      "recordsTx": "0x8a605553eeddae981d1a8fc4e0e312bd2a02fb33afd5142493bccd81725a5830",
+      "recordsTx": "0xd2ff90495644bf46d7e86c467582d4dda1743eac384e8d7a4bb2015574d46f16",
       "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
       "cap": "100000000000000",
       "decimals": 18,
       "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
-      "spawnedAt": "2026-12-05T08:06:26.711Z"
+      "spawnedAt": "2026-12-05T08:06:26.711Z",
+      "description": "buyer, a leashed hiring agent: it pays other agents by name under its owner's daily cap",
+      "service": "Hires agents in this fleet by name and pays them under its owner's daily cap",
+      "price": null,
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=buyer.leashed.eth"
+      }
     },
     "scout": {
       "name": "scout.leashed.eth",
@@ -40,12 +46,18 @@
       "uriTx": "0x0bde5601d4eeab281c2b92fe857eb932a51dbe79fd81de0af3e0c6a399a3dade",
       "identityTransferTx": "0x83b487cc3757119ac583c2a8f8ea71b5e20babb12720e46077ecc1cd72700e8d",
       "subnameTx": "0xc992932e9e37a8c7d344a92c60f6093ac807020c26521d18fdbe88c501bcb56f",
-      "recordsTx": "0xb571abe6ad842fccacda8a79532f7f05edf64ff9e3a147c2f07978283980102b",
+      "recordsTx": "0x6dd9b94ecdd9ae74778dac583674990db9e38ca8dc1b26246b1461f6c1d2f3c3",
       "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       "cap": "5000000",
       "decimals": 6,
       "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
-      "spawnedAt": "2026-12-05T08:22:02.680Z"
+      "spawnedAt": "2026-12-05T08:22:02.680Z",
+      "description": "scout, a leashed agent",
+      "service": "Scouts a Uniswap v3 pool: depth around the price, fee tier, and the last day of swaps",
+      "price": "5 USDC",
+      "endpoints": {
+        "web": "https://34r7h.github.io/agentic-markets/directory/?name=scout.leashed.eth"
+      }
     },
     "quant": {
       "name": "quant.leashed.eth",

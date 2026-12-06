@@ -288,8 +288,72 @@
       "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
       "setVerifierTx": "0x4efa4dd5a7a713b610b8f1e4241f62cceb85bbc099b7b56ae1884915f58e5e27",
       "revokeOldPolicyTx": "0x88dff472c10b43924ab57aeed7cd94378ed88d69d637723a6150c8c9a3e10fc2"
+    },
+    "quant": {
+      "mintTx": "0xd7bffea37417be52a2c622b69aa33e37aaeca4800dff44f082ae353486e79008",
+      "account": "0x94967CF464545C7dA7CFE630d03AcEb84d25c69C",
+      "agent": "0x94fDbeEDBEDeC4a8f0351CDF0E15b4D7E8E4C342",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "guardBatchTx": "0xd1e904f841f31e658000f142b5ffef773a3a24232c3a39fc5f12396637999516",
+      "agentRoleName": "LEASH_AGENT_MXAW60MN",
+      "agentRole": "0x58bd42d2b16b2226cdd49620f92fb518f317c0079ba998c884000d2c3bdbfaa5",
+      "roleBatchTx": "0xe415dac3ec8b74147ffe66f9acac131c00ba53927189cbae18990f4d144406e2",
+      "cap": "20000000",
+      "setCapTx": "0xc066c6605c90825bc649c14d3c749a2b97f463ca89d51e30e8ed0bd3e05e2eee",
+      "approvePolicyTx": "0xbd424a4c0bfd75ace127704e38ff3573f17f8de477366ae95167df8df9e4f374",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "setVerifierTx": "0xb01ef1702843ce76c19298e8d9a26116c459222797218e71be683fb135f20564"
+    },
+    "auditor": {
+      "mintTx": "0xe5f0eb6982db421980edba534c3e97ddeb2bd53ad7c64407d961a5da3983c356",
+      "account": "0x5687c8FB056197998eBa198B9335D16B8Fdb548C",
+      "agent": "0x584Aedc71A80c474d7fdBDC19AA6EC45E4227854",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "guardBatchTx": "0x000317f2ac710dabfa381619d7a94764d3c2c2ec591424c058eaee678068c306",
+      "agentRoleName": "LEASH_AGENT_MXAWA70X",
+      "agentRole": "0x1a4d3757b5c8492516f5e8cb0ceda8a6b484082b0c87e6c55abc0689e0aae812",
+      "roleBatchTx": "0xd604a4bfaaf9cbeee80f92252a8acad2ebf04d234736bc1b0b8d3f2bd02f7202",
+      "cap": "50000000",
+      "setCapTx": "0xf4d8aa11ccd17d57f9879a3fbbf79e3ca4ba99fff2ca07d0fafa37ae9463052f",
+      "approvePolicyTx": "0x59ddb3198ba50e219bc7fa793259ac429a6e952e6b341a17f88a009a491018cb",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "setVerifierTx": "0x3ae4eef2899e8b18b76c3016744ef596f827f4a9c717f9e429273101ac518aef"
+    },
+    "oracle": {
+      "mintTx": "0x1767cf3c2153311d8007d19b3732f0448a2b9b823312ba7b828cd80dc29f268f",
+      "account": "0xf748494ed0784130Fa0129f6b853933a22CDD1E4",
+      "agent": "0xF538A40b6D959e8EDe3Ac8A0566e07a9a092C903",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "guardBatchTx": "0xed0fa075c4a4182863f29053215b28f613e6b4dea51617fe37050fa24fe94af6",
+      "agentRoleName": "LEASH_AGENT_MXAWDR9Q",
+      "agentRole": "0xa893608b5d603d7a7e38b6a6b9210fa0e30aa54c6e23bd7bf927ffc565bdbd7a",
+      "roleBatchTx": "0x9a8c391240db259c1b0ac7c7249cd5ddf57bed437a702fdb1307cae7cb9a220c",
+      "cap": "10000000",
+      "setCapTx": "0x0c9bc3022a8059c6181635a9c48ac2b7cc0f929478152588fe32e9f10f582c52",
+      "approvePolicyTx": "0x2ad953e5dcd0b1c219228a340c051e5a1d7307915b3a66ca1a2955acbd9b4907",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "setVerifierTx": "0x5242f5cae21a8fda5c2be93af2fd551ac7b22e11372e720fb9e26248b07d8a5d"
+    },
+    "scribe": {
+      "mintTx": "0x853fb6b4867ff040e5ea2af8d303eeaba4c031aafd9f3ce441c2702fb8666bbc",
+      "account": "0xE1F5ea79aDD54590F3137202aEbc467B7ACF6826",
+      "agent": "0x6784aa53b8894D9877D2aBCcB4D7F4BBe7acAf54",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
+      "guardBatchTx": "0x7a785aa53fe116fad5479b8b0863d787a999e2ee1157229b7e16cee0da5641e3",
+      "agentRoleName": "LEASH_AGENT_MXAWH1HY",
+      "agentRole": "0xd15e72684dae88d5ec26c8fe8f9e9e7da4662ed637d62962b263548e9e02ede9",
+      "roleBatchTx": "0xf030b6af56c6277882e3105721b1df11abb8ac0cf0aa9759eb58556b4a90ff48",
+      "cap": "15000000",
+      "setCapTx": "0x7041f345e1d8702b3c57a6d633cace6680e06a2af81d9f21eef63ddfc2b1b0db",
+      "approvePolicyTx": "0x8a8f2d3207350b617725dde229793705895a297b567f792c78d36316878d31cb",
+      "verifier": "0x92A24260D8d4cdDCad93a11Cf1B38A894a825ac2",
+      "setVerifierTx": "0x2747ddc93a6213d27a6db1c4d677390bac5918942862990e6b8da0e99c5d7f91"
     }
   },
   "chainId": 11155111,
-  "updatedAt": "2026-12-05T09:51:48.935Z"
+  "updatedAt": "2026-12-06T00:33:27.339Z"
 }
