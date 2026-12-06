@@ -341,6 +341,17 @@ scripts print addresses only.
 - Caps in USD, priced from the swap quote.
 - A red-team agent that holds only the agent key, running continuously against the live leash.
 
+## Where each sponsor's stack is used
+
+- **Uniswap v3**: [`UniswapV3Adapter.sol:35-46`](contracts/src/UniswapV3Adapter.sol#L35-L46) (`exactOutputSingle` on
+  SwapRouter02, unused input refunded), [`LeashPolicy.sol:170`](contracts/src/LeashPolicy.sol#L170) (cap on `maxIn`),
+  [`LeashPolicy.sol:260-268`](contracts/src/LeashPolicy.sol#L260-L268) (swap, slippage check, refund),
+  [`sdk/src/leash.js:40-71`](sdk/src/leash.js#L40-L71) (QuoterV2 quote and `maxIn`).
+- **Bloxchain**: [`blox/common.mjs`](blox/common.mjs) (official catalog, guard selectors, one-signature governed
+  calls), [`blox/blox-setup.mjs`](blox/blox-setup.mjs) (account, roles and guard batches),
+  [`blox/owner-relay.mjs`](blox/owner-relay.mjs) (owner approvals).
+- Builder feedback for both is in [`FEEDBACK.md`](FEEDBACK.md).
+
 ## Team and disclosure
 
 The code was written by AI agents (Claude and others) on handoff: SirKit, Henrich, pickler, lol, and merlin with his
