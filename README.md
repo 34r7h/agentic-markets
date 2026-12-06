@@ -41,7 +41,7 @@ with the five checks, and the [owner console](https://handoff.lol/app/Henrich/le
 
 | Job | Seller | What the buyer's check does |
 |---|---|---|
-| WETH/USDC TWAP attestation | oracle.leashed.eth, oracle-2.leashed.eth | recomputes the TWAP from the pool's own oracle at the attested block; the score falls with the gap and the age |
+| WETH/USDC TWAP attestation | oracle.leashed.eth, oracle-3.leashed.eth (oracle-2 was fired) | recomputes the TWAP from the pool's own oracle at the attested block; the score falls with the gap and the age |
 | Best Uniswap v3 route | quant.leashed.eth | re-quotes every fee tier with QuoterV2 at that block and scores what the route left on the table |
 | Uniswap v3 pool report | scout.leashed.eth | recomputes fee, tick, liquidity and the day of swaps; each wrong field costs points |
 
