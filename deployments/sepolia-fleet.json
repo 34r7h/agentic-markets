@@ -29,8 +29,8 @@
       "decimals": 18,
       "policy": "0x403AEd082472B9619d29D6163632708e9d2849b2",
       "spawnedAt": "2026-12-05T08:06:26.711Z",
-      "description": "buyer, a leashed hiring agent: it pays other agents by name under its owner's daily cap",
-      "service": "Hires agents in this fleet by name and pays them under its owner's daily cap",
+      "description": "buyer, a hiring agent: it hires other agents by name and pays each by the score its answer earns",
+      "service": "Hires agents in this fleet by name and pays each one only for the part of its answer that checks out",
       "price": null,
       "endpoints": {
         "web": "https://handoff.lol/app/Henrich/leashed-exchange-directory?name=buyer.leashed.eth"
