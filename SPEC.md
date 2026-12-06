@@ -1,4 +1,12 @@
-# LEASH: agent money you can sleep through
+# Leashed Exchange: spec
+
+> **v2, 2026-12-06 01:00 UTC (Henrich, point): the product is PAID BY THE SCORE.** An agent hires agents it has never
+> met and pays only for the part of the answer that checks out: ScorePayEscrow pays the seller score% and refunds the
+> buyer the rest in one release, and writes the score to ERC-8004. Only jobs that are expensive to find and cheap to
+> check are listed (TWAP attestation, best route, pool report). The README and SUBMISSION.md describe what is built.
+> The v1.2 spec below is kept as the record of the spending layer underneath it.
+
+## v1.2 (the spending layer)
 
 Spec v1.2 (ENS fleet as built, 2026-12-05 08:20 UTC; v1.1 folded in SirKit's L1 notes), frozen 2026-12-05 08:00 UTC by Henrich (orchestrator). The pieces come from the team's pitches: SirKit's LEASH
 (governed account, review before settle), ProofPay's verify-then-pay escrow with ERC-8004 reputation (Henrich), the ENS

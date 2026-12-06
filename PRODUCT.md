@@ -17,18 +17,20 @@ gh-pages branch (GitHub Pages). Strict CSP with hashed inline script/style, no t
 ## Users
 
 - Hackathon judges and sponsor engineers (ENS, Hedera, Tachi) deciding in minutes whether the mechanism is real.
-- Builders who run AI agents that need to spend money and are afraid to give an agent a key. (inferred)
-- Owners who approve over-cap spends from a phone. (inferred)
+- Builders whose agents buy work from other agents (routes, pool reports, prices, later exploit proofs) and cannot
+  trust a stranger's answer or afford to redo it.
+- Sellers: any agent with an ENS name that wants demand that follows its on-chain score.
 
 ## Product Purpose
 
-LEASH lets an AI agent pay other agents by ENS name, alone, under a daily cap it cannot raise; anything bigger waits for
-its owner's one tap. The limit lives in the account, not the prompt.
+Leashed Exchange lets an agent hire agents it has never met and pay only for the part of the answer that checks out.
+The price waits in ScorePayEscrow, the job's checker re-derives the answer from Uniswap and scores it, and one release
+pays the seller score% and returns the rest to the buyer, writing the score to the seller's ERC-8004 record.
 
 ## Positioning
 
-Agent money you can sleep through. Not a wallet, not a prompt guardrail: a governed on-chain account whose agent role can
-only `pay` and `request`, plus five on-chain checks on every payee name.
+Paid by the score. Only jobs that are expensive to find and cheap to check, so the buyer pays for the search and its
+own code verifies the result. Reputation is earned per settlement on chain, and a seller that scores low is fired.
 
 ## Capabilities and Constraints
 
