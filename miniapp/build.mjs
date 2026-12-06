@@ -45,6 +45,8 @@ const DATA = {
   chainId: dep.chainId,
   dev: DEV,
   rpc: process.env.LEASH_RPC || 'https://rpc.sepolia.ethpandaops.io',
+  // read-only fallbacks, fixed at build time like rpc: when one public RPC rate-limits, reads move to the next
+  fallback: process.env.LEASH_RPC ? [] : ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co'],
   policy: dep.contracts.LeashPolicy.address,
   policyBlock: dep.contracts.LeashPolicy.block,
   policyAbi: dep.contracts.LeashPolicy.abi.filter((x) => wanted.has(x.name)),
@@ -71,12 +73,12 @@ const out = await build({
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = fs.readFileSync(path.join(HERE, 'src', 'style.css'), 'utf8');
 const tpl = fs.readFileSync(path.join(HERE, 'src', 'index.html'), 'utf8');
-// CSP: the one inline script and style by hash, network only to the build's RPC (any loopback port in a dev build).
+// CSP: the one inline script and style by hash, network only to the build's RPCs (any loopback port in a dev build).
 const sha = (t) => `'sha256-${crypto.createHash('sha256').update(t).digest('base64')}'`;
 const connect = DEV ? 'http://127.0.0.1:* http://localhost:*' : '';
 const csp = [
   "default-src 'none'", `script-src ${sha(js)}`, `style-src ${sha(css)}`, "img-src data:",
-  `connect-src ${new URL(DATA.rpc).origin} ${connect}`.trim(),
+  `connect-src ${[DATA.rpc, ...DATA.fallback].map((u) => new URL(u).origin).join(' ')} ${connect}`.trim(),
   "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 const html = tpl.replace('/*CSP*/', () => csp).replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => js);
