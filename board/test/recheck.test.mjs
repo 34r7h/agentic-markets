@@ -75,6 +75,22 @@ for (const d of jobs) {
       `${tag}: the published proof hashes to the release's resultHash ${ev?.args.resultHash.slice(0, 10)}, checked at block ${rp.steps.find((x) => x.k === 'when') ? JSON.parse(pub.result).job.atBlock : '?'}, score ${rp.low} reproduced exactly`);
   }
 }
+// the partial payments settled before results were published: their results rebuilt by sdk/scripts/recover-proofs.mjs
+// must hash to the resultHash each release signed, and the score the escrow paid must be reproduced from the pool
+const recovered = Object.entries(JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'scorepay-proofs.json'), 'utf8')).proofs || {});
+const ledger = fs.readFileSync(path.join(REPO, 'deployments', 'sepolia-scorepay.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+for (const [tx, result] of recovered) {
+  const rec = ledger.find((x) => x.releaseTx.toLowerCase() === tx);
+  const rc = await client.getTransactionReceipt({ hash: tx });
+  const ev = rc.logs.map((l) => { try { return decodeEventLog({ abi: releasedAbis[0], data: l.data, topics: l.topics }); } catch { return null; } }).find(Boolean);
+  const pay = (await client.getTransactionReceipt({ hash: rec.fundTx })).blockNumber;
+  const base = { client, delivery: null, seller: rec.seller, agentKey: keyOf(rec.seller), pool, payBlock: pay, releaseBlock: rc.blockNumber };
+  const r = await recheck({ ...base, proof: { result, resultHash: ev.args.resultHash } });
+  const tag = `${rec.seller} release ${tx.slice(0, 10)}`;
+  ok(r.steps[0].ok === true && verdict(ev.args.score, r).ok, `${tag}: the rebuilt result hashes to the release's resultHash, score ${ev.args.score} reproduced (${r.low}-${r.high})`);
+  const rt = await recheck({ ...base, proof: { result: result.replace('"window"', '"windoW"'), resultHash: ev.args.resultHash } });
+  ok(rt.unbound && rt.high === 0, `${tag}: the same result edited by one character is refused`);
+}
 fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-console.log(fail ? `${fail} failed` : `all passed on ${jobs.length} real job${jobs.length === 1 ? '' : 's'}`);
+console.log(fail ? `${fail} failed` : `all passed on ${jobs.length} auctioned job${jobs.length === 1 ? '' : 's'} and ${recovered.length} partial payment${recovered.length === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

@@ -82,7 +82,7 @@ async function hcs() {
   }
   return added;
 }
-const hcsLink = (tx) => { const m = tx && H.get(tx.toLowerCase()); return m ? h('a', { class: 'mono tx hcs', href: `${HASHSCAN}/transaction/${m.ts}`, ...ext, title: `Mirrored to Hedera topic ${D.hcsTopic}, message ${m.seq}: this score is readable from Hedera without our board`, text: `hedera #${m.seq}` }) : null; };
+const hcsLink = (tx) => { const m = tx && H.get(tx.toLowerCase()); return m ? h('a', { class: 'mono tx hcs', href: `${HASHSCAN}/transaction/${m.ts}`, ...ext, title: `Mirrored to Hedera topic ${D.hcsTopic}, message ${m.seq}: this score is readable from Hedera without our board`, text: `HCS msg ${m.seq}` }) : null; };
 const txLink = (hash, label) => h('a', { class: 'mono tx', href: `${SCAN}/tx/${hash}`, ...ext, title: hash, text: label });
 const nameLink = (n, cls = '') => h('a', { class: cls, href: `${ENS_APP}/${encodeURIComponent(n)}`, ...ext, text: n });
 const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
@@ -236,7 +236,7 @@ function bidsOf(a, winnerName) {
   return h('ul', { class: 'bids', 'aria-label': 'bids' }, rows.map((b) => {
     const won = b.seller === winnerName;
     const pending = !a.award && !a.none;
-    const per = b.costPerPoint != null ? `${b.costPerPoint.toFixed(4)} per reputation point` : '';
+    const per = b.costPerPoint != null ? `${b.costPerPoint.toFixed(4)} USDC a reputation point` : '';
     const why = b.out ? `out: ${b.out}` : won ? `won${per ? ` at ${per}` : ''}` : pending ? 'bidding' : `lost${per ? ` at ${per}` : ' on price per point'}`;
     return h('li', { class: `bid ${b.out ? 'out' : won ? 'won' : 'lost'}` },
       h('span', { class: 'bidder' }, b.seller, isFired(b.seller) ? h('em', { class: 'fired-tag', text: 'fired' }) : null),
@@ -266,7 +266,8 @@ const DOCTORED = { answer: 'the signed price edited by 1%', seller: 'the answer 
 /** What the recheck needs for a row: the answer (bound proof first, else the channel's delivery) and who sold it. */
 function evidence(j, a) {
   const seller = a?.award?.seller || a?.delivery?.seller || (byId.get(j.agentId) ? `${byId.get(j.agentId)}.${D.parent}` : null);
-  const result = a?.proof?.result ?? H.get((j.releaseTx || '').toLowerCase())?.result ?? null;
+  const tx = (j.releaseTx || '').toLowerCase();
+  const result = a?.proof?.result ?? H.get(tx)?.result ?? D.proofs?.[tx] ?? null;
   const delivery = a?.delivery?.delivery ?? null;
   return (result || delivery) && seller ? { seller, result, delivery } : null;
 }
@@ -345,9 +346,9 @@ function chainRow(j, a) {
       : h('span', { class: 'amt mono', text: `${fmt(j.amount, 2)} ${j.symbol}` }),
     h('span', { class: 'score' }, done ? [meter(j.score), h('b', { class: `n mono ${tone(j.score)}`, text: String(j.score) })]
       : h('span', { class: `state ${j.state}`, text: j.state === 'working' ? (j.at && Date.now() / 1000 - j.at > 3600 ? 'Never delivered' : 'Delivering') : 'Refunded' })),
-    h('span', { class: 'proof' }, txLink(j.payTx, 'paid'), j.releaseTx ? txLink(j.releaseTx, done ? 'scored' : 'refunded') : null, done ? hcsLink(j.releaseTx) : null,
+    h('span', { class: 'proof' }, txLink(j.payTx, 'escrow tx'), j.releaseTx ? txLink(j.releaseTx, done ? 'release tx' : 'refund tx') : null, done ? hcsLink(j.releaseTx) : null,
       done && evidence(j, a) ? recheckButton(j, a) : null),
-    a ? [auctionBlock(a, winner), done && !j.byScore ? h('p', { class: 'auction bare sub', text: 'Paid in full, before the auction moved to ScorePayEscrow.' }) : null] : h('p', { class: 'auction bare sub', text: j.byScore
+    a ? [auctionBlock(a, winner), done && !j.byScore ? h('p', { class: 'auction bare sub', text: 'Paid in full: settled on the first escrow, which had no partial payout.' }) : null] : h('p', { class: 'auction bare sub', text: j.byScore
       ? (!done ? 'Paid by the score: escrowed until the checker scores the delivery.'
         : j.score >= 100 ? `Paid by the score: the checker found nothing wrong, so the seller took all ${fmt(j.amount, 3)} ${j.symbol}.`
           : `Paid by the score: the checker gave ${j.score}, so the seller took ${fmt3(j.paid)} of ${fmt(j.amount, 3)} ${j.symbol} and ${fmt3(j.refunded)} went back to the buyer in the same transaction.`)
@@ -379,13 +380,15 @@ function renderTotals(sellers) {
   const paid = settled.reduce((s, j) => s + (j.paid ?? j.amount), 0);
   const back = settled.reduce((s, j) => s + (j.refunded ?? 0), 0);
   const avg = settled.length ? settled.reduce((s, j) => s + j.score, 0) / settled.length : null;
+  // nothing until the chain has been read: a 0 here would be a figure, not a placeholder
+  const read = (v) => (S.read ? v : '—');
   const items = [
-    ['Jobs scored', String(settled.length)],
-    ['Paid to sellers', `${fmt3(paid)} ${settled[0]?.symbol || 'USDC'}`],
-    ['Refunded to buyers', `${fmt3(back)} ${settled[0]?.symbol || 'USDC'}`],
-    ['Average score', avg === null ? 'none yet' : fmt(avg)],
-    ['Sellers working', sellers ? String(sellers.filter((s) => s.live && s.price).length) : '…'],
-    ['Fired', sellers ? String(sellers.filter((s) => !s.live).length) : '…'],
+    ['Jobs scored', read(String(settled.length))],
+    ['Paid to sellers', read(`${fmt3(paid)} ${settled[0]?.symbol || 'USDC'}`)],
+    ['Refunded to buyers', read(`${fmt3(back)} ${settled[0]?.symbol || 'USDC'}`)],
+    ['Average score', read(avg === null ? 'none yet' : fmt(avg))],
+    ['Sellers working', sellers ? String(sellers.filter((s) => s.live && s.price).length) : '—'],
+    ['Fired', sellers ? String(sellers.filter((s) => !s.live).length) : '—'],
   ];
   mount('totals', items.map(([k, v]) => h('div', { class: 'total' }, h('dt', { text: k }), h('dd', { class: 'mono', text: v }))));
 }
@@ -416,6 +419,7 @@ async function tick(first = false) {
     $('block').textContent = `#${head}`;
     $('pulse').classList.remove('beat'); void $('pulse').offsetWidth; $('pulse').classList.add('beat');
     const [changed, heard, mirrored] = await Promise.all([scan(head), channel().then((x) => { C.ok = true; return x; }, () => { C.ok = false; return false; }), hcs().catch(() => false)]);
+    S.read = true;
     if (changed || heard || mirrored || first) {
       if (changed && !first) sellers = await roster().catch(() => sellers);
       renderTape(); renderTotals(sellers); if (sellers) renderBook(sellers);

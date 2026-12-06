@@ -38,6 +38,9 @@ const DATA = {
   hcsTopic: JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'hedera.json'), 'utf8')).hcs.topicId,
   parent: fleet.parent.name, parentRegistry: fleet.parent.registry, registryBlock: registryBlock.toString(),
   fromBlock: registryBlock.toString(), agents, accounts, agentKeys, pool,
+  // released results that were never published, rebuilt by sdk/scripts/recover-proofs.mjs; the recheck trusts none of
+  // them: each must hash to the resultHash its release transaction signed
+  proofs: (() => { try { return JSON.parse(fs.readFileSync(path.join(REPO, 'deployments', 'scorepay-proofs.json'), 'utf8')).proofs || {}; } catch { return {}; } })(),
   directory: DIRECTORY_URL, repo: 'https://github.com/34r7h/agentic-markets', builtAt: new Date().toISOString(),
 };
 
