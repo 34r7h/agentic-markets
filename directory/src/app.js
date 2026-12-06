@@ -215,7 +215,7 @@ function intro() {
     `Names listed: the ${list.length} live name${list.length === 1 ? '' : 's'} under ${D.parent}, read from the `,
     h('a', { href: `${SCAN}/address/${D.parentRegistry}#events`, ...ext, text: 'registry\u2019s LabelRegistered events' }),
     ` since block ${Number(D.registryBlock).toLocaleString('en-US')}, each kept while its resolver is set (a pruned name is unregistered and drops out). `,
-    `Records, addresses, caps and checks: read live through ${host(RPC)}`, q.get('rpc') ? ' (set by ?rpc=)' : '', '.'),
+    `Records, addresses and checks: read live through ${host(RPC)}`, q.get('rpc') ? ' (set by ?rpc=)' : '', '.'),
   (e) => mount('source', h('span', { class: 'error', text: `Could not list the names under ${D.parent} through ${host(RPC)}: ${e?.shortMessage || e?.message || e}` })));
   mount('links',
     h('a', { href: 'https://github.com/34r7h/agentic-markets', ...ext, text: 'Source' }),
